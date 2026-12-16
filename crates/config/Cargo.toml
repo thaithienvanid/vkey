@@ -1,0 +1,16 @@
+[package]
+name = "vkey-config"
+description = "Typed, versioned vkey configuration shared by the IME and the settings app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vkey-engine.workspace = true
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
+
+[dev-dependencies]
+tempfile = "3"

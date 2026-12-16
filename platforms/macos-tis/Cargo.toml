@@ -1,0 +1,13 @@
+[package]
+name = "vkey-macos-tis"
+description = "macOS Text Input Sources calls shared by vkey's input source and app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSDictionary", "NSArray", "NSValue", "NSURL", "NSObject"] }

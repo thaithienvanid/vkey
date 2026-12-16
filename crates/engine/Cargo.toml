@@ -1,0 +1,15 @@
+[package]
+name = "vkey-engine"
+description = "Pure no_std Vietnamese typing engine (Telex, Simple Telex, VNI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+zeroize = { version = "1.8", default-features = false, features = ["alloc"] }
+
+[dev-dependencies]
+proptest = "1"
+unicode-normalization = "0.1"

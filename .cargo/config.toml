@@ -1,0 +1,3 @@
+[resolver]
+# Resolve to the newest versions; the MSRV job checks the core crates on their minimum Rust.
+incompatible-rust-versions = "allow"

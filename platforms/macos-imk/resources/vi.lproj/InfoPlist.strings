@@ -1,0 +1,5 @@
+/* Tên hiện trong Cài đặt hệ thống và menu nhập liệu. */
+"CFBundleName" = "vkey";
+"io.github.thaithienvanid.inputmethod.vkey" = "vkey";
+"io.github.thaithienvanid.inputmethod.vkey.vi" = "vkey – Tiếng Việt";
+"io.github.thaithienvanid.inputmethod.vkey.en" = "vkey – Tiếng Anh";

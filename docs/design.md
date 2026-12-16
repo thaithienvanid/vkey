@@ -61,7 +61,7 @@ flowchart TB
     apps <-- "keys in, text out" --> mac & win & linux
     mac & win & linux <-- "Key in, Outcome out" --> engine
     settings -- "atomic write" --> config
-    config -. "watch, debounce, reload" .-> adapters
+    config -. "reload on focus" .-> adapters
 ```
 
 Keystrokes flow from the app through the OS input framework into a thin adapter, which asks the engine for an edit and hands text back. The settings app only writes config files; the IMEs pick up changes on their own. Nothing on the typing path touches the network or the settings app.
@@ -74,14 +74,16 @@ The engine is a `no_std + alloc` crate that turns the keystrokes of the current 
 
 The engine keeps the **raw keys** of the current word and, on every key, renders the whole word again from them. It diffs the result against what is on screen and emits the smallest edit. Words are short, so a full re-render costs microseconds.
 
-- **Free tone placement:** `tieengs`, `tiesng` and `tiengs` all render `tiếng`, because tone position is decided at render time.
-- **Undo by repeat:** `ss` gives a literal `s`, as a render rule rather than special state.
+- **Free placement:** `tieengs`, `tieesng` and `tiengse` all render `tiếng`, because marks and tone position are decided at render time.
+- **Undo by repeat:** typing a tone or mark key twice cancels it and keeps one letter (`uss` → `us`, `ww` → `w`, `aaa` → `aa`, `tieengss` → `tiêngs`). The rest of that word is then typed literally, so `bosss` gives `boss`. A word that already looked non-Vietnamese is left as typed (`class`).
+- **English words with doubled letters:** at the end of a word, an undo that looks like English spelling gives back the keys as typed: letters followed the undo (`office`, `coffee`), or a repeated tone key ended a word that starts with a consonant and has no Vietnamese marks left (`pass`, `boss`, `less`). While typing, the word shows the undo (`pas`); the word boundary restores it.
 - **Restore:** Esc, or a word that fails validation, falls back to the raw keys.
+- **Spelling settles at render time:** `ươ` with no final consonant is spelled `uơ` (`thuowr` → `thuở`, `huow` → `huơ`), and the horn on `u` returns when a consonant follows (`tuowng` → `tương`). A lone `đ` is a word (`100dd` → `100đ`).
 
 ### Editing semantics
 
 - **Backspace deletes the last rendered character**, not the last raw key. `tieengs` shows `tiếng`; Backspace gives `tiến`, not `tiêng`. The engine re-derives the raw keys for the shortened word with the inverse encoder (the same one the corpus tests use), so later keys keep working on it. If the word is showing raw keys (invalid or restored), Backspace simply drops the last key.
-- **Esc restores the current raw keys**, meaning the keys as they stand after any Backspace pruning.
+- **Esc restores what was typed.** After a Backspace, that is the text kept on screen plus the keys typed since, never the re-derived keys (`việ` + `xyz` shows `việxyz`, not `vieejxyz`).
 - **Buffer cap.** The word buffer holds at most 64 keys. On reaching the cap the engine commits the word and starts a new one, so long URLs or pasted runs never grow memory.
 
 ### Pipeline
@@ -105,35 +107,34 @@ pub struct Engine { /* config + current word */ }
 impl Engine {
     pub fn new(cfg: EngineConfig) -> Self;
     pub fn process(&mut self, key: Key) -> Outcome;
-    pub fn commit(&mut self) -> Option<Commit>; // word boundary, focus loss
+    pub fn commit(&mut self) -> Option<String>; // word boundary, focus loss
     pub fn reset(&mut self);
     pub fn preview(&self) -> &str;              // current rendered word
 }
 
-pub enum Key { Char(char), Backspace, Escape, Boundary(char), Nav }
+/// The engine decides which characters belong to a word: letters and the
+/// method's keys do; space, punctuation, and digits outside VNI end it.
+pub enum Key { Char(char), Backspace, Escape, Nav }
 
 pub enum Outcome {
-    PassThrough,                                 // not ours; let the app have it
-    Update(Edit),                                // replace the on-screen word
-    Commit { edit: Edit, expansion: Option<Expansion>, pass_key: bool },
+    PassThrough,                                    // not ours; let the app have it
+    Update(Edit),                                   // replace the on-screen word
+    Commit { text: String, edit: Edit, pass_key: bool },
 }
 
 /// The changed tail of the word: `old` is on screen, `new` replaces it.
 /// Adapters count `old` in their own unit: UTF-16 code units for IMK
 /// (`NSRange`) and TSF, grapheme clusters for a hook-style fallback.
-pub struct Edit { pub old: SmolStr, pub new: SmolStr }
-
-/// A macro expansion. Text parts are literal; other parts are resolved by
-/// the adapter, because the engine has no clock and no clipboard.
-pub struct Expansion { pub parts: Vec<Part> }
-pub enum Part { Text(SmolStr), Date(SmolStr /* format */), Clipboard }
+pub struct Edit { pub old: String, pub new: String }
 ```
+
+Macros (M4) add an expansion to `Commit`: literal text parts plus `Date` and `Clipboard` parts that the adapter resolves, because the engine has no clock and no clipboard.
 
 The `Key` → `Outcome` API is the only contract adapters depend on, so engine internals can change freely. An IME using marked text replaces it with `preview()`; a direct-replace or hook adapter uses `Edit`.
 
 ### Input methods as data
 
-Telex, Simple Telex and VNI ship as small TOML tables compiled into the binary, and users can add their own. A method file lists key → operation rules plus flags such as "`w` alone makes ư", so the engine has no per-method branches.
+Telex, Simple Telex and VNI are tables of key → operation rules plus flags such as "`w` alone makes ư", so the engine has no per-method branches. Today the tables are Rust constants in the engine; loading user-defined methods from `methods/*.toml` comes later (M4).
 
 Telex is the default: it is the most widely used and keeps hands on the letter keys. Onboarding asks one question to set the method.
 
@@ -162,15 +163,19 @@ The status indicator and quick menu come from the IME itself, through the system
 
 Two strategies, chosen per app:
 
-1. **Hidden preedit** (default for unverified apps). The word is marked text with the underline removed, committed at a word boundary. This follows the IMK contract and is the most robust.
-2. **Direct replace.** Text is inserted at once and corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16. Used only for apps the compatibility table marks as verified.
+1. **Direct replace** (no underline). Letters go straight into the document and are corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16. Before every edit vkey checks that the text before the caret is still the word it typed; on any mismatch (the user clicked elsewhere, the app changed the text) it starts a new word instead of touching the document. An app that cannot report its text falls back to marked text for the session.
+2. **Marked text**. The word is marked text, committed at a word boundary. vkey asks for no underline, but many apps draw one anyway.
 
-A built-in table sets the strategy per bundle ID; users can override it. Spotlight, address bars and terminals are tested first.
+Before the first letter of each word in direct mode, vkey asks the app for the character before the caret; an app that cannot answer gets marked text before anything is typed, so no word is split between the two strategies.
+
+**Password fields.** While macOS has secure input on (password fields, Terminal's Secure Keyboard Entry), vkey passes every key through unchanged, as in English mode, so a password typed with VNI never gains tone marks.
+
+One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app. A small built-in list keeps marked text in terminals (Terminal, iTerm, Ghostty, Warp, WezTerm, Alacritty, kitty). Users override any app with the same switch, per app (`[apps]`); an app's override wins over the built-in list and the global switch. The run-time fallback above covers apps nobody has listed yet, and the compatibility matrix decides which apps join the built-in list.
 
 ### Vietnamese/English toggle
 
 - Two input modes declared in `Info.plist` (Vietnamese, English), each with its own icon in the menu bar.
-- **Default hotkey: tap ⌃⇧.** It fires only when both keys are released with no other key pressed in between, within about 300 ms, so chords such as ⌃⇧P are unaffected. Onboarding offers alternatives. ⌃Space stays the system's input-source shortcut, and double-tap ⇧ is avoided because JetBrains IDEs use it.
+- **Default hotkey: tap ⌃⇧.** It fires only when both keys are released with no other key pressed in between, within half a second, so chords such as ⌃⇧P are unaffected. Onboarding offers alternatives. ⌃Space stays the system's input-source shortcut, and double-tap ⇧ is avoided because JetBrains IDEs use it.
 - **Per-app memory:** the controller restores the last mode used in each app (e.g. English in Terminal).
 
 ### Caret badge
@@ -186,12 +191,13 @@ The 15 MB idle target is checked in CI on a long scripted session that opens and
 
 ### Install and update
 
-1. The settings app embeds the IME bundle and copies it to `~/Library/Input Methods` (no admin rights).
-2. It registers and enables the source with `TISRegisterInputSource` and `TISEnableInputSource`.
-3. If macOS still requires it, a short guided step opens System Settings → Keyboard → Input Sources.
-4. A test field confirms typing works.
+macOS starts an input source itself from `~/Library/Input Methods`. When the user opens `vkey.app` from anywhere else (Downloads, a DMG), it installs instead of serving:
 
-Updating replaces the bundle and asks the running IME to quit; macOS relaunches it on the next key.
+1. It copies itself to `~/Library/Input Methods` (no admin rights) and clears the quarantine flag on the copy.
+2. It quits any older running copy, then registers and enables the source with `TISRegisterInputSource` and `TISEnableInputSource`.
+3. An alert says it is ready. If macOS has not listed the source yet, the alert points to System Settings → Keyboard → Input Sources.
+
+The vkey app (the settings app) carries the input source **zipped** in `Contents/Resources/InputMethod.zip`, so macOS never sees a second launchable copy with the same bundle ID. Opening the app installs it with no clicks: unzip into `~/Library/Input Methods`, clear quarantine, `vkey --register` (register, enable, select), then re-check for a few seconds while macOS lists it. The manual Input Sources route appears only if that fails. Updating replaces the bundle and quits the running copy; macOS relaunches it on the next key.
 
 ## Windows and Linux
 
@@ -208,7 +214,7 @@ Config paths: `%APPDATA%\vkey` on Windows, `$XDG_CONFIG_HOME/vkey` on Linux. Pac
 
 ## Settings app
 
-A Tauri 2 shell with a Leptos front end compiled to WASM (client-side rendering, built with Trunk). It opens from the IME's input menu or from Spotlight and quits when its window closes.
+A Tauri 2 shell with a Leptos front end compiled to WASM (client-side rendering, built with Trunk). It is the app users install (**vkey** in Applications), opens from the IME's input menu (**vkey Settings…**) or Spotlight, and quits when its window closes. It needs a newer Rust (1.92) than the engine and input sources (1.85); the minimum-Rust check covers those core crates.
 
 - **One language.** The UI imports the same `config` crate as the IME, so forms are typed against the real schema.
 - **Live preview.** The engine compiles to WASM, so a "Try it" box runs the user's exact config in the window.
@@ -216,30 +222,31 @@ A Tauri 2 shell with a Leptos front end compiled to WASM (client-side rendering,
 
 ### Screens
 
-One window (about 680 × 480), sidebar on the left, following system appearance.
+One window, sidebar on the left, following system appearance. Few settings, plain words, safe defaults: a typical user changes nothing after the welcome screen. On/off settings are switches in macOS-style rows (label and one-line description on the left, control on the right); the window title names the pane, and the window reopens on the last pane used.
 
-| Section | Contents |
-| --- | --- |
-| Typing | Method, tone style, toggle hotkey, "Try it" box |
-| Smart | Restore non-Vietnamese words, English word list, auto-capitalise, Quick Telex |
-| Apps | Per-app remembered mode, composition strategy override, exclusions |
-| Macros | Searchable shortcut → expansion table, import/export |
-| Tools | Clipboard converter between Unicode and legacy code tables |
-| About | Version, opt-in update check, install health check, licences |
+| Section | Contents | Status |
+| --- | --- | --- |
+| Welcome | Shown only while vkey is not ready: install and turn on (automatic), choose Telex/VNI/Simple Telex, try it | Built |
+| Typing | Method, "Try it" box, Type without underline, Keep English words, Switch with Control-Shift, tone mark position | Built |
+| Apps | Remember language per app (off by default: one V/E state everywhere, as the menu bar shows); exceptions list with the same no-underline switch per app, built-in terminal rows (Reset), apps added by name from a searchable picker | Built |
+| About | Versions, status, language, update/reinstall, show welcome, settings folder | Built |
+| Smart | English word list, auto-capitalise, Quick Telex | M4 |
+| Macros | Searchable shortcut → expansion table, import/export | M4 |
+| Tools | Clipboard converter between Unicode and legacy code tables | M4 |
 
-First run is three steps: install the input source, pick a method, try it.
+The app opens on **Get started** until the input source is installed and turned on.
 
 ### Guidelines
 
-- System font, one accent colour, native menus, ⌘, to open and ⌘W to close.
+- Styled with the **Aurora** design system, app surface with a whisper-level glow: **Ember** in dark mode (its warm glow matches the vkey icon) and **Daybreak** in light mode with a vkey brand override (red accent, warm glow), following the OS appearance. Geist and Geist Mono are bundled (SIL OFL 1.1) so the app never fetches fonts from the network.
 - Every setting saves immediately; no Apply button.
 - Advanced options behind a disclosure.
-- Vietnamese UI when the system language is Vietnamese, English otherwise (Fluent `.ftl` files).
-- Full keyboard use, VoiceOver labels, Reduce Motion and Increase Contrast respected.
+- Vietnamese UI when the system language is Vietnamese, English otherwise, with an override in About (`ui-language`). Strings live in one Rust struct per language, so a missing translation fails the build. The input source's mode names, menu and alerts follow the same setting.
+- Full keyboard use; the page title takes focus on navigation; the page `lang` follows the UI language; switches use `role="switch"`, choices `aria-pressed`, the sidebar `aria-current`; install progress is announced (`aria-live`); Reduce Motion, Reduce Transparency and Increase Contrast are respected.
 
 ### Backend commands
 
-`get_config`, `set_config` (validated, atomic write), `install_ime`, `ime_status`, `list_running_apps`, `convert_text`, `check_update`. Tauri capabilities restrict the webview to exactly these.
+`get_config`, `set_config` (validated, atomic write), `list_apps` (installed apps with their Finder names, plus apps from `state.toml` and per-app settings), `set_title`, `ime_status`, `install_ime`, `open_input_sources`, `open_config_folder`. `convert_text` and `check_update` come with M4 and M5. The webview gets only `core:default` plus these commands, and a strict CSP. On macOS, `ime_status` asks Text Input Sources directly (shared `vkey-macos-tis` crate) and reads the build version from the input source's Info.plist; it never starts the input source binary, because macOS treats that copy quitting as vkey quitting and switches to ABC. `install_ime` runs `--register` only for a first install.
 
 ## UX targets
 
@@ -254,8 +261,8 @@ Typing Vietnamese should feel exactly like typing English: nothing to notice, no
 | IME at idle | 0% CPU, under 15 MB |
 | Settings a typical user changes after onboarding | Zero |
 
-- **No underline by default.** Direct replace where verified, hidden preedit elsewhere. "Show underline while typing" is an advanced option.
-- **Never fight the user.** Esc restores, a doubled tone key undoes, an English word stays English.
+- **No underline by default.** Direct replace in every app that allows it, checked on every edit; marked text only where it is needed.
+- **Never fight the user.** Esc restores, a doubled tone or mark key undoes (`uss` → `us`), an English word stays English.
 - **Correctness first.** A lost or doubled character is a severity-1 bug, ahead of any new feature.
 - **Feedback without telemetry.** "Report a typing problem" in the input menu builds a prefilled GitHub issue (app bundle ID, OS and vkey versions, a sample the user types). The user sees all of it before anything is sent.
 - **Usability tests** from M3: five people per milestone (student, office worker, developer, writer, someone over 55) install cold and type a set paragraph.
@@ -266,17 +273,16 @@ Plain TOML, written by the settings app and read by the IME. The IME writes only
 
 | File | Holds | Written by |
 | --- | --- | --- |
-| `config.toml` | Method, tone style, hotkey, smart options | Settings app |
-| `apps.toml` | Per-app pinned mode, strategy override, exclusions | Settings app |
-| `macros.toml` | Shortcut → expansion | Settings app |
+| `config.toml` | Method, tone style, toggle, restore, per-app mode, no-underline and per-app exceptions (`[apps]`), UI language | Settings app (or by hand) |
 | `state.toml` | Remembered per-app mode | IME |
-| `methods/*.toml` | Custom input methods | User or settings app |
+| `macros.toml` | Shortcut → expansion (M4) | Settings app |
+| `methods/*.toml` | Custom input methods (M4) | User or settings app |
 
 On macOS they live in `~/Library/Application Support/vkey/`.
 
 - **Versioned.** Every file starts with `version = N`; the `config` crate holds migrations.
 - **Atomic writes.** Write a temp file, then rename.
-- **Reload.** The IME watches the folder (FSEvents via `notify`), debounces events for 100 ms, then parses and swaps in a new snapshot. Invalid config is rejected and the last good one kept.
+- **Reload.** Whenever a text field gains focus, the IME checks `config.toml`'s modification time and, if it changed, parses it and swaps in a new snapshot. This needs no watcher thread and naturally coalesces bursts of saves. Invalid config is rejected and the last good one kept.
 - **One writer per file.** The two processes never write the same file.
 
 ## Security and privacy
@@ -288,11 +294,11 @@ vkey holds no user data: no servers, no accounts, no telemetry.
 | Data minimisation | The engine zeroes its own key buffer at each word boundary (`zeroize`). Copies made by AppKit or the client app are outside vkey's control. Password fields never reach the IME. |
 | Clipboard | Read only to resolve a `{clipboard}` macro the user typed, by the adapter. macOS may show a pasteboard-access prompt for this. |
 | No egress | The IME links no network code. |
-| No telemetry | No analytics. Debug traces record key types, never characters. Crash logs stay on disk until the user shares them. |
+| No telemetry | No analytics. A local diagnostic log (`~/Library/Logs/vkey.log`, capped at 256 KB) records events, key kinds and panics, never characters, and stays on disk until the user shares it. |
 | Updates | Opt-in check against a signed manifest; only signed updates install; no identifiers sent. |
-| Signing | Developer ID, hardened runtime, notarisation on every release. |
-| Supply chain | `cargo-deny`, `cargo-audit`, `cargo-vet`, pinned dependencies, CycloneDX SBOM per release. |
-| Build integrity | Reproducible builds; GitHub artifact attestations (SLSA provenance). |
+| Signing | Hardened runtime on every build. Ad-hoc signatures until a Developer ID is in place, then Developer ID and notarisation on every release. |
+| Supply chain | `cargo-deny` in CI (licences, RustSec advisories, sources, wildcard bans) and a locked dependency graph. `cargo-vet` and a CycloneDX SBOM per release come with M5. |
+| Build integrity | CI-built artifacts only. Reproducible builds and GitHub artifact attestations (SLSA provenance) come with M5 releases. |
 | Managed Macs | MDM profile can lock the method, disable the update check and exclude apps. |
 | Disclosure | `SECURITY.md` with a private reporting channel. |
 
@@ -324,9 +330,10 @@ The engine is pure, so most correctness testing needs no OS.
 
 - **Golden tables:** thousands of `keys → expected` rows per method in plain text.
 - **Corpus round trip:** generate Telex and VNI keystrokes for every word of a large Vietnamese corpus with the inverse encoder, type them through the engine, require the original text back.
-- **Property tests** (`proptest`): Backspace after any word equals the word minus its last rendered character; Esc returns the current raw keys; output is always NFC; the buffer never exceeds its cap.
-- **Fuzzing** (`cargo-fuzz`): random key streams never panic, and every `Edit.old` matches what is on screen.
-- **Benchmarks** (`criterion`): p99 under 50 µs per key on an M1; CI fails on a 20% regression.
+- **Backspace** on every corpus word leaves the word minus its last rendered character.
+- **Property tests** (`proptest`): random key streams never panic, output is always NFC, every `Edit.old` matches what is on screen, the buffer stays within its cap, and Esc shows the typed keys. Coverage-guided fuzzing (`cargo-fuzz`) is planned.
+- **Latency gate:** a dependency-free bench types the corpus and worst-case words; CI fails if p99 exceeds 50 µs per key on the macOS runner.
+- **Adapter logic** (strategy choice, what to send the app for each outcome, hotkey, key mapping) is pure Rust and tested on any OS; only the thin AppKit glue needs a Mac.
 - **macOS compatibility matrix:** Safari, Chrome, Firefox, VS Code, Terminal, iTerm2, Word, Excel, Slack, Notion, IntelliJ, Spotlight, Messages, each with a scripted typing test (XCUITest or AppleScript) before every release.
 - **Memory soak:** long scripted session; idle footprint must stay under 15 MB.
 - **Settings app:** components tested with `wasm-bindgen-test`; the "Try it" box doubles as a config → engine end-to-end check.
@@ -340,8 +347,7 @@ vkey/
 ├─ crates/
 │  ├─ engine/        # pure no_std typing engine
 │  ├─ charset/       # legacy code tables + converter
-│  ├─ config/        # serde types, schema versions, migrations
-│  └─ methods/       # Telex, VNI ... as TOML, embedded at build time
+│  └─ config/        # serde types, schema versions, migrations
 ├─ platforms/
 │  ├─ macos-imk/     # Rust + objc2 IME bundle
 │  ├─ linux-ibus/    # Rust + zbus engine
@@ -349,22 +355,53 @@ vkey/
 │  └─ windows-tsf/   # Rust COM DLL
 ├─ app/
 │  ├─ src-tauri/     # Tauri 2 backend
-│  └─ ui/            # Leptos (CSR, Trunk)
+│  ├─ ui/            # Leptos (CSR, Trunk)
+│  └─ macos/         # Info.plist for the vkey app
 ├─ tests/
 │  ├─ golden/        # keys → expected tables
 │  └─ corpus/        # round-trip corpus
-└─ xtask/            # build, bundle, sign, notarise
+└─ scripts/          # bundle and install (macOS)
 ```
 
 **macOS release**
 
 1. Build for Apple silicon (arm64) on the two latest macOS majors, currently 26 and 27. macOS 27 runs only on Apple silicon, so Intel Macs are not targeted.
-2. Embed the IME bundle in the settings app's `Resources`.
-3. Sign both with Developer ID and hardened runtime; notarise and staple.
-4. Ship a DMG on GitHub Releases and a Homebrew cask.
+2. Build the UI with Trunk and the Tauri binary with the UI embedded; assemble `vkey.app` with the IME bundle in `Resources/InputMethod`.
+3. Sign with hardened runtime: ad hoc for now, Developer ID once enrolled; then notarise and staple.
+4. Package `vkey-macos.dmg` (drag to Applications) and a zip; ship on GitHub Releases (see Distribution below).
 5. The Tauri updater updates the settings app, which then replaces the IME bundle and restarts it.
 
-**CI:** GitHub Actions on macOS, Windows and Linux: format, Clippy, tests, golden and corpus suites, benchmark gate, memory soak, signed release builds on tags.
+**Distribution**
+
+Notarisation needs a Developer ID, which comes with the Apple Developer Program (99 USD a year). Gatekeeper blocks downloaded apps that are not notarised until the user approves them, and Homebrew disables casks that fail Gatekeeper checks from September 2026. So distribution comes in two stages:
+
+| Stage | How users install | First-run friction |
+| --- | --- | --- |
+| Now, no Developer ID | Ad-hoc-signed DMG from GitHub Releases: drag vkey to Applications, approve it once in System Settings → Privacy & Security → **Open Anyway**, and its setup installs the input source. Developers can build from source, which is never quarantined. A Homebrew tap *formula* that builds from source works too, since nothing it builds is quarantined | One approval |
+| With a Developer ID | Notarised DMG on GitHub Releases and a cask in the official Homebrew tap | None |
+
+**CI:** GitHub Actions on Linux and macOS: format, Clippy, tests (golden, corpus, property, adapter), rustdoc, Rust 1.85 minimum, cargo-deny, latency gate, and an ad-hoc-signed `vkey.app` artifact. Windows runners, the memory soak and release builds on tags come with their milestones.
+
+## Status
+
+As of this document's date. "PR" means in review, not yet on `main`.
+
+| Area | Status |
+| --- | --- |
+| Engine: Telex, Simple Telex, VNI, free placement, validation, tone styles, Backspace/Esc, undo by repeat, buffer cap | Built |
+| Engine tests: golden, corpus round trip, property tests, latency gate | Built |
+| macOS: IMK input source, V/E modes and icons, tap ⌃⇧, per-app mode memory, reload on focus | Built (PR) |
+| macOS: direct replace (no underline) by default with run-time fallback, terminals underlined, per-app override | Built (PR), needs the compatibility matrix on real Macs ([checklist](compatibility.md)) |
+| macOS: `--register`, `--status`, diagnostic log | Built (PR) |
+| Settings app (Tauri + Leptos): welcome, Typing, Apps (app picker), About, Try-it box; DMG with the input source inside | Built (PR) |
+| Settings app: English and Vietnamese UI, automatic first-run install, accessibility | Built (PR) |
+| Settings app: Smart, Macros, Tools | Planned (M4) |
+| Caret badge, memory soak, idle self-exit | Planned (M2) |
+| English word list, context hints, macros, auto-capitalise, Quick Telex, user methods | Planned (M4) |
+| Clipboard converter and `charset` crate | Planned (M4) |
+| "Report a typing problem" | Planned (M5) |
+| Updater, releases, Developer ID and notarisation, SBOM, attestations | Planned (M5) |
+| Linux (IBus, Fcitx5), Windows (TSF) | Planned (M6, M7) |
 
 ## Roadmap
 
@@ -372,10 +409,10 @@ Each milestone ends with something usable and an exit check. Durations assume on
 
 1. **M0 — Engine (3–4 weeks).** Methods, validation, tone styles, Backspace and Esc semantics, buffer cap, golden and corpus tests, a terminal REPL. *Exit:* corpus round trip at 100%.
 2. **M1 — IMK spike (1–2 weeks, overlaps M0).** Minimal Rust IME that types fixed text into the target apps with both strategies and reports caret rects. *Exit:* compatibility matrix filled in; default strategy confirmed.
-3. **M2 — macOS IME MVP (3 weeks).** Engine in the IME, V/E modes, hotkey, caret badge, debounced config reload, memory soak. *Exit:* the team uses it daily for a week.
+3. **M2 — macOS IME MVP (3 weeks).** Engine in the IME, V/E modes, hotkey, caret badge, config reload, memory soak. *Exit:* the team uses it daily for a week.
 4. **M3 — Settings app (3 weeks).** Onboarding and installer, "Try it" box, all v1 settings. *Exit:* a new user types Vietnamese within 60 seconds of install.
 5. **M4 — Smart features (2–3 weeks).** Restore with English list, per-app memory, context hints, macros, converter. *Exit:* fewer toggles per hour in dogfooding.
-6. **M5 — Public beta (2 weeks).** Signing, notarisation, updater, Homebrew cask, docs. *Exit:* 100 beta users, no data-loss or stuck-input bugs open.
+6. **M5 — Public beta (2 weeks).** Updater, docs, GitHub Releases; Developer ID, notarisation and Homebrew cask once enrolled. *Exit:* 100 beta users, no data-loss or stuck-input bugs open.
 7. **M6 — Linux.** IBus first, then Fcitx5.
 8. **M7 — Windows.** TSF, then the optional hook mode.
 
@@ -387,7 +424,7 @@ Each milestone ends with something usable and an exit check. Durations assume on
 | `objc2` IMK bindings are less travelled than Objective-C | Slower debugging | Keep the Objective-C surface tiny; fall back to a thin Obj-C shim if blocked |
 | AppKit object or controller build-up in a long-lived IME | Idle memory over target | Reused windows, memory soak in CI, clean idle self-exit |
 | Another Vietnamese input method enabled at the same time | Double processing | Onboarding detects other Vietnamese input sources and suggests disabling them |
-| Underline removal ignored by some apps | Cosmetic | Accept, or switch those apps to direct replace |
+| Underline removal ignored by many apps | Visible underline while typing | Direct replace by default, checked on every edit, with fallback; grow the terminal list from the compatibility matrix |
 | Tauri and Leptos move fast | Upgrade churn | Settings app is small and off the typing path; pin versions, upgrade quarterly |
 
 ## Decisions
@@ -398,8 +435,9 @@ Each milestone ends with something usable and an exit check. Durations assume on
 | Default toggle | Tap ⌃⇧ (release-only rule above); alternatives in onboarding |
 | CPU architectures | Apple silicon only |
 | Legacy code tables in v1 | Converter only; typed output later |
-| Distribution | DMG and Homebrew cask; no Mac App Store, because the sandbox blocks self-install to `~/Library/Input Methods` and the shared config folder |
+| Distribution | GitHub Releases with the self-installing app now; notarised DMG and Homebrew cask after enrolling in the Apple Developer Program. No Mac App Store, because the sandbox blocks self-install to `~/Library/Input Methods` and the shared config folder |
+| Bundle ID | `io.github.thaithienvanid.inputmethod.vkey` (IMK requires `inputmethod` in the ID); modes add `.vi` and `.en` |
 
 ### Open
 
-- [ ] Bundle ID, and which Apple Developer account signs and notarises.
+- [ ] Whether and when to enrol in the Apple Developer Program (99 USD a year) for Developer ID and notarisation, and under which account.

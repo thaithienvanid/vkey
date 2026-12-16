@@ -1,0 +1,10 @@
+# Telex, modern tone style: oa, oe and uy carry the tone on the second vowel.
+
+hoaf        hoà
+khoer       khoẻ
+thuys       thuý
+hoangf      hoàng
+toans       toán
+baif        bài
+ngoaif      ngoài
+quys        quý
