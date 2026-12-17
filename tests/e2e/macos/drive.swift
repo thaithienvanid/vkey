@@ -238,11 +238,26 @@ for s in sources([kTISPropertyBundleID: appleVI as CFString]) {
     let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
     log("D apple \(id): enable=\(TISEnableInputSource(s)) enabled=\(prop(s, kTISPropertyInputSourceIsEnabled) as? Bool ?? false) type=\(prop(s, kTISPropertyInputSourceType) as? String ?? "?")")
 }
-if let telex = source("com.apple.inputmethod.VietnameseSimpleTelex") {
-    log("D select apple telex: \(TISSelectInputSource(telex)) current=\(currentID())")
+if let telex = source("com.apple.inputmethod.VietnameseIM.VietnameseSimpleTelex") {
+    log("D2 select apple telex: \(TISSelectInputSource(telex)) current=\(currentID())")
+    sleep(1)
+    log("D2 current after 1s: \(currentID())")
+    if let us = source("com.apple.keylayout.US") { TISSelectInputSource(us) }
 }
+_ = run("/bin/sh", ["-c", "plutil -p \"$(dirname \"$(mdfind -name VietnameseIM.app | head -1)\")/VietnameseIM.app/Contents/Info.plist\" 2>/dev/null || find /System/Library -maxdepth 4 -name 'VietnameseIM.app' -exec plutil -p {}/Contents/Info.plist \\;"])
 _ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
 _ = run("/usr/bin/codesign", ["-dv", "--verbose=2", imePath])
+
+// F: signed without the hardened runtime option.
+if !currentID().hasPrefix(bundleID) {
+    log("F re-sign: \(run("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", imePath]))")
+    TISRegisterInputSource(URL(fileURLWithPath: imePath) as CFURL)
+    sleep(2)
+    if let p = source(bundleID) { log("F enable parent: \(TISEnableInputSource(p))") }
+    state("F")
+    if let v = source(bundleID + ".vi") { log("F select vi: \(TISSelectInputSource(v))") }
+    state("F selected?")
+}
 
 // E: vkey's input source running (as when macOS starts it).
 if !currentID().hasPrefix(bundleID) {
