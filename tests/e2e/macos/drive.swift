@@ -302,12 +302,31 @@ func allowPoint(in d: String) -> CGPoint {
     let r = d.split(separator: "|").last!.split(separator: ",").compactMap { Double($0) }
     return CGPoint(x: r[0] + 189, y: r[1] + 188)
 }
-func inMenuNow() -> Bool {
+func savedNow() -> [String] {
     CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
     let list = CFPreferencesCopyAppValue("AppleEnabledInputSources" as CFString,
                                          "com.apple.HIToolbox" as CFString) as? [[String: Any]] ?? []
-    let saved = list.compactMap { $0["Input Mode"] as? String }
+    return list.compactMap { $0["Input Mode"] as? String ?? $0["Bundle ID"] as? String }
+}
+func inMenuNow() -> Bool {
+    let saved = savedNow()
     return saved.contains(bundleID + ".vi") && saved.contains(bundleID + ".en")
+}
+func state() -> String {
+    "dialog=\(dialog(windows()) != nil) parent=\(enabled(bundleID)) saved=\(savedNow().filter { $0.contains("vkey") }) current=\(currentID()) front=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?")"
+}
+/// Clicks Allow on the sheet `d` the way a person does (System Settings in
+/// front), then records what macOS does over the next seconds.
+func allow(_ d: String, _ tag: String) {
+    NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first?.activate()
+    sleep(1)
+    shot("allow-\(tag)")
+    log("\(tag): before click \(state())")
+    click(allowPoint(in: d))
+    for i in 1...8 {
+        sleep(1)
+        log("\(tag): +\(i)s \(state())")
+    }
 }
 for second in 0..<90 where !inMenuNow() {
     let now = windows()
@@ -317,10 +336,7 @@ for second in 0..<90 where !inMenuNow() {
     if let d = dialog(now), clicks < 4 {
         clicks += 1
         sleep(1)
-        shot("2-dialog-\(clicks)")
-        log("t=\(second)s dialog \(d); clicking Allow at \(allowPoint(in: d))")
-        click(allowPoint(in: d))
-        sleep(2)
+        allow(d, "app-\(clicks)")
         continue
     }
     sleep(1)
@@ -329,26 +345,13 @@ if clicks == 0 { log("no approval dialog seen") }
 // Diagnostics while the product misses the menu: what does macOS need after
 // Allow? (Not counted as a pass; the install check below still decides.)
 if !inMenuNow() {
-    func savedNow() -> String {
-        CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
-        let list = CFPreferencesCopyAppValue("AppleEnabledInputSources" as CFString,
-                                             "com.apple.HIToolbox" as CFString) as? [[String: Any]] ?? []
-        return list.compactMap { $0["Input Mode"] as? String ?? $0["Bundle ID"] as? String }.joined(separator: ",")
-    }
-    log("diag: saved=\(savedNow()) parent=\(enabled(bundleID))")
-    _ = run("/usr/bin/defaults", ["find", "thaithienvanid"])
-    for (step, id) in [(1, bundleID + ".vi"), (2, bundleID), (3, bundleID + ".vi")] {
+    log("diag: \(state())")
+    for (step, id) in [(1, bundleID + ".vi"), (2, bundleID + ".vi"), (3, bundleID + ".en")] {
         guard let s = source(id) else { continue }
         let r = TISEnableInputSource(s)
-        sleep(4)
-        let d = dialog(windows())
-        log("diag \(step): enable \(id) -> \(r); dialog=\(d ?? "none") saved=\(savedNow()) parent=\(enabled(bundleID))")
-        if let d {
-            shot("diag-\(step)")
-            click(allowPoint(in: d))
-            sleep(4)
-            log("diag \(step): after Allow saved=\(savedNow()) parent=\(enabled(bundleID))")
-        }
+        sleep(3)
+        log("diag \(step): enable \(id) -> \(r); \(state())")
+        if let d = dialog(windows()) { allow(d, "diag-\(step)") }
     }
 }
 shot("3-after-allow")
