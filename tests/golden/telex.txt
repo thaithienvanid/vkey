@@ -1,0 +1,130 @@
+# Telex, old tone style. Each line: keys, then the committed word.
+# ⌫ is Backspace and ⎋ is Esc.
+
+# Tones
+as          á
+af          à
+ar          ả
+ax          ã
+aj          ạ
+asz         a
+asf         à
+
+# Free tone and mark placement
+tieengs     tiếng
+tieesng     tiếng
+tiengse     tiếng
+vieetj      việt
+vietje      việt
+Vieetj      Việt
+VIEETJ      VIỆT
+
+# Marks
+ddi         đi
+Ddi         Đi
+dduwowngf   đường
+duongwfd    đường
+nguwowif    người
+muaw        mưa
+chuwa       chưa
+chuaw       chưa
+cuwus       cứu
+thuowng     thương
+hoawcj      hoặc
+trawng      trăng
+caau        câu
+khoong      không
+oo          ô
+w           ư
+tw          tư
+Tw          Tư
+[           ư
+]           ơ
+{           Ư
+
+# Onsets qu and gi
+quas        quá
+quawng      quăng
+gias        giá
+gif         gì
+giuwax      giữa
+gieengs     giếng
+
+# Tone placement
+baif        bài
+toans       toán
+hoangf      hoàng
+hoaf        hòa
+khoer       khỏe
+thuys       thúy
+ngoaif      ngoài
+khuyur      khuỷu
+chuyeenj    chuyện
+nguyeenx    nguyễn
+khuyeenr    khuyển
+muas        múa
+mias        mía
+cuar        của
+
+# Undo by repeat: the repeated key cancels the mark or tone and stays as one letter
+uss         us
+ass         as
+aaa         aa
+ddd         dd
+ww          w
+Ww          W
+bosss       boss
+caass       câs
+tieengss    tiêngs
+
+# English words stay English
+text        text
+class       class
+windows     windows
+fb          fb
+wow         wow
+hello       hello
+
+# Restore invalid only at commit: tiê needs a final consonant
+tiee        tiee
+
+# Backspace deletes the last rendered character
+tieengs⌫    tiến
+tieengs⌫g   tiếng
+dduwowngf⌫⌫ đườ
+vieetj⌫c    việc
+text⌫       tex
+as⌫         <empty>
+as⌫b        b
+
+# After Backspace, non-Vietnamese typing shows the kept text plus the new keys
+vieetj⌫xyz  việxyz
+vieetj⌫⎋    việ
+tieengs⌫⌫⌫  ti
+dduwowngf⌫⌫ đườ
+
+# Esc restores the typed keys
+tieengs⎋    tieengs
+vieetj⎋     vieetj
+
+# English words with doubled letters stay as typed
+pass        pass
+boss        boss
+less        less
+office      office
+effect      effect
+coffee      coffee
+# ...but a deliberate undo is kept
+bosss       boss
+uss         us
+ass         as
+tieengss    tiêngs
+
+# A lone đ (100đ)
+dd          đ
+ddd         dd
+
+# ươ without a final consonant is spelled uơ
+thuowr      thuở
+huow        huơ
+tuowng      tương

@@ -1,0 +1,24 @@
+[package]
+name = "vkey-macos-imk"
+description = "vkey input source for macOS (InputMethodKit)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "vkey"
+path = "src/main.rs"
+
+[dependencies]
+vkey-engine.workspace = true
+vkey-config.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+vkey-macos-tis.workspace = true
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSAttributedString", "NSRange", "NSDictionary", "NSBundle", "NSObject", "NSValue", "NSArray", "NSGeometry", "NSURL", "NSLocale"] }
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSEvent", "NSResponder", "NSAttributedString", "NSText", "NSMenu", "NSMenuItem"] }
+objc2-input-method-kit = { version = "0.3", features = ["IMKServer", "IMKInputController"] }

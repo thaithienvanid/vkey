@@ -1,0 +1,30 @@
+# VNI, old tone style.
+
+a1          á
+a2          à
+a3          ả
+a4          ã
+a5          ạ
+a10         a
+tie6ng1     tiếng
+tieng16     tiếng
+Vie6t5      Việt
+d9i         đi
+d9u7o7ng2   đường
+duong792    đường
+ngu7o7i2    người
+mua7        mưa
+hoa8c5      hoặc
+khong6      không
+qua1        quá
+gi2         gì
+hoa2        hòa
+chuye6n5    chuyện
+tie6ng1⌫    tiến
+tie6ng1⎋    tie6ng1
+x1          x1
+2026        2026
+
+# A lone đ, and uơ without a final consonant
+d9          đ
+thuo73      thuở

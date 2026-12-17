@@ -1,0 +1,5 @@
+/* Names shown in System Settings and the input menu. */
+"CFBundleName" = "vkey";
+"io.github.thaithienvanid.inputmethod.vkey" = "vkey";
+"io.github.thaithienvanid.inputmethod.vkey.vi" = "vkey – Vietnamese";
+"io.github.thaithienvanid.inputmethod.vkey.en" = "vkey – English";

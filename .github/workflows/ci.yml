@@ -1,0 +1,110 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Webview libraries for the settings app
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo clippy -p vkey-settings-ui --target wasm32-unknown-unknown --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo doc -p vkey-engine -p vkey-config --no-deps --locked
+        env:
+          RUSTDOCFLAGS: -D warnings
+      - name: Build the settings UI
+        working-directory: app/ui
+        run: trunk build --release
+      - name: Settings window, end to end (mocked backend)
+        working-directory: app/ui
+        run: |
+          pip install --quiet playwright
+          CHROME=$(command -v google-chrome) python3 tests/ui_test.py dist
+
+  msrv:
+    name: Minimum Rust (1.85, core crates)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p vkey-engine -p vkey-config -p vkey-macos-imk --locked
+
+  deny:
+    name: Licences and advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+
+  macos:
+    name: Build vkey (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, wasm32-unknown-unknown
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: trunk
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Engine latency (p99 must stay under 50 µs per key)
+        run: cargo run --release --locked -p vkey-engine --example bench -- --max-p99-us 50
+      - run: sh scripts/bundle-macos.sh
+      - name: End to end in real apps (TextEdit, Terminal)
+        timeout-minutes: 15
+        run: |
+          ditto target/macos/vkey.app /Applications/vkey.app
+          mkdir -p "$RUNNER_TEMP/vkey-shots"
+          swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app" 2>&1 | tee "$RUNNER_TEMP/vkey-shots/driver.log"
+          exit "${PIPESTATUS[0]}"
+      - name: Screenshots of the end-to-end run
+        if: always()
+        run: cp "$HOME/Library/Logs/vkey.log" "$RUNNER_TEMP/vkey-shots/" 2>/dev/null || true
+      - name: Upload the end-to-end record
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/vkey-shots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vkey-macos
+          path: |
+            target/macos/vkey-macos.dmg
+            target/macos/vkey-macos.zip
+          if-no-files-found: error

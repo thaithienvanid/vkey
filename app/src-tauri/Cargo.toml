@@ -1,0 +1,33 @@
+[package]
+name = "vkey-settings"
+description = "vkey settings and onboarding app (Tauri)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version = "1.92"
+publish = false
+
+[[bin]]
+name = "vkey-settings"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+plist = "1"
+vkey-config.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+vkey-macos-tis.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+
+[features]
+# Release builds embed the web UI; without it the app loads the dev server.
+custom-protocol = ["tauri/custom-protocol"]
