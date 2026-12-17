@@ -194,8 +194,46 @@ for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
 describe()
 _ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
 _ = run(imePath + "/Contents/MacOS/vkey", ["--diagnose"])
+// Research: which sequence lets macOS turn on vkey's parent entry.
+func source(_ id: String) -> TISInputSource? {
+    sources([kTISPropertyInputSourceID: id as CFString]).first
+}
+func enabled(_ id: String) -> Bool {
+    source(id).flatMap { prop($0, kTISPropertyInputSourceIsEnabled) as? Bool } ?? false
+}
+func state(_ tag: String) {
+    log("[\(tag)] parent=\(enabled(bundleID)) vi=\(enabled(bundleID + ".vi")) en=\(enabled(bundleID + ".en")) current=\(currentID())")
+}
+_ = run("/usr/bin/sw_vers", [])
+state("after register")
+if !currentID().hasPrefix(bundleID) {
+    if let p = source(bundleID) { log("A enable parent: \(TISEnableInputSource(p))") }
+    state("A")
+    if let v = source(bundleID + ".vi") { log("A select vi: \(TISSelectInputSource(v))") }
+    state("A selected?")
+}
+if !currentID().hasPrefix(bundleID) {
+    for id in [bundleID + ".vi", bundleID + ".en"] { if let m = source(id) { log("B disable \(id): \(TISDisableInputSource(m))") } }
+    if let p = source(bundleID) { log("B enable parent: \(TISEnableInputSource(p))") }
+    for id in [bundleID + ".vi", bundleID + ".en"] { if let m = source(id) { log("B enable \(id): \(TISEnableInputSource(m))") } }
+    state("B")
+    if let v = source(bundleID + ".vi") { log("B select vi: \(TISSelectInputSource(v))") }
+    state("B selected?")
+}
+if !currentID().hasPrefix(bundleID) {
+    _ = run("/usr/bin/killall", ["TextInputSwitcher", "TextInputMenuAgent"])
+    for _ in 0..<20 {
+        sleep(1)
+        if run("/usr/bin/pgrep", ["-x", "TextInputSwitcher"]) == 0 { break }
+    }
+    sleep(2)
+    state("C after helper restart")
+    if let v = source(bundleID + ".vi") { log("C select vi: \(TISSelectInputSource(v))") }
+    state("C selected?")
+}
+
 var selected = false
-for attempt in 1...10 {
+for attempt in 1...3 {
     selected = selectVkey()
     log("select attempt \(attempt): \(selected) current=\(currentID())")
     if selected && currentID().hasPrefix(bundleID) { break }
