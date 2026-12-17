@@ -87,9 +87,7 @@ jobs:
       - name: End to end in real apps (TextEdit, Terminal)
         timeout-minutes: 15
         run: |
-          mkdir -p "$HOME/Library/Input Methods"
-          ditto -x -k target/macos/vkey.app/Contents/Resources/InputMethod.zip "$HOME/Library/Input Methods"
-          xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/vkey.app" || true
+          ditto target/macos/vkey.app /Applications/vkey.app
           mkdir -p "$RUNNER_TEMP/vkey-shots"
           swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app" 2>&1 | tee "$RUNNER_TEMP/vkey-shots/driver.log"
           exit "${PIPESTATUS[0]}"

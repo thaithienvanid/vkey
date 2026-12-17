@@ -220,19 +220,21 @@ FileManager.default.createFile(atPath: NSHomeDirectory() + "/Library/Logs/vkey.d
 log("accessibility trusted (driver): \(AXIsProcessTrusted())")
 // Never let one slow app stall the run.
 AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 2.0)
-// The product's own install path: registers vkey and adds both modes to
-// macOS's saved list of input sources.
-log("vkey --register exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
-shot("1-after-register")
-sleep(3)
-shot("2-after-3s")
+// The user's path: open the vkey app. It installs its input source and asks
+// macOS to turn it on.
+let appPath = ProcessInfo.processInfo.environment["VKEY_APP"] ?? "/Applications/vkey.app"
+log("open vkey app: \(run("/usr/bin/open", [appPath]))")
+for _ in 0..<30 where !FileManager.default.fileExists(atPath: imePath + "/Contents/MacOS/vkey") {
+    sleep(1)
+}
+sleep(4)
+shot("1-after-open")
 for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
     let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
     log("registered: \(id)")
 }
 describe()
 _ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
-_ = run(imePath + "/Contents/MacOS/vkey", ["--diagnose"])
 func source(_ id: String) -> TISInputSource? {
     sources([kTISPropertyInputSourceID: id as CFString]).first
 }
@@ -281,21 +283,34 @@ for attempt in 1...3 where !enabled(bundleID) {
     click(allowPoint)
     sleep(2)
 }
-sleep(2)
 shot("3-after-allow")
 log("parent enabled: \(enabled(bundleID))")
-// The product turns vkey on and selects it once approved.
-log("vkey --register (after approval) exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
-sleep(1)
 
-var selected = false
-for attempt in 1...3 {
+// What the user must see, with no further action: both vkey modes in the
+// input menu (macOS's saved list) and Vietnamese selected, by the app.
+func savedModes() -> [String] {
+    let list = CFPreferencesCopyAppValue("AppleEnabledInputSources" as CFString,
+                                         "com.apple.HIToolbox" as CFString) as? [[String: Any]] ?? []
+    return list.compactMap { $0["Input Mode"] as? String }
+}
+var inMenu = false
+for _ in 0..<30 {
+    CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
+    let saved = savedModes()
+    inMenu = saved.contains(bundleID + ".vi") && saved.contains(bundleID + ".en")
+    if inMenu && currentID() == bundleID + ".vi" { break }
+    sleep(1)
+}
+check("install", "menu=\(inMenu) current=\(currentID())", "menu=true current=\(bundleID).vi")
+shot("4-installed")
+
+var selected = currentID().hasPrefix(bundleID)
+for attempt in 1...3 where !selected {
     selected = selectVkey()
     log("select attempt \(attempt): \(selected) current=\(currentID())")
     if selected && currentID().hasPrefix(bundleID) { break }
     sleep(1)
 }
-shot("4-selected")
 if !currentID().hasPrefix(bundleID) {
     log("vkey could not be selected")
     _ = run("/usr/bin/log", ["show", "--last", "2m", "--style", "compact", "--predicate",
