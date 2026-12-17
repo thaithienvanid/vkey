@@ -45,9 +45,12 @@ pub struct Ivars {
     app: RefCell<Option<String>>,
     /// The app's strategy from the settings.
     configured: Cell<Strategy>,
-    /// This field cannot be trusted to report its text: underline it until
-    /// focus moves. Learned per field, never per app.
-    field_marked: Cell<bool>,
+    /// This field does not report its text reliably (terminals): use classic
+    /// mode in it (or the underline, without permission) until focus moves.
+    /// Learned per field, never per app.
+    field_unreliable: Cell<bool>,
+    /// The read-back check after the first letter typed in this field ran.
+    field_checked: Cell<bool>,
     /// The current word's strategy, decided at its first key.
     strategy: Cell<Strategy>,
     /// Keys logged since the last activation (only the first few are).
@@ -67,7 +70,8 @@ impl Ivars {
             toggle: RefCell::default(),
             app: RefCell::new(None),
             configured: Cell::new(Strategy::Marked),
-            field_marked: Cell::new(false),
+            field_unreliable: Cell::new(false),
+            field_checked: Cell::new(false),
             strategy: Cell::new(Strategy::Marked),
             keys_logged: Cell::new(0),
             caret_after_edit: Cell::new(None),
@@ -244,6 +248,7 @@ impl Controller {
             }) => post::send(delete, &text, then_key.then_some(event)),
             Some(ClientOp::Replace { old, new }) => {
                 replace(client, &old, &new);
+                self.check_first_edit(client);
                 let caret = selected_range(client);
                 self.ivars().caret_after_edit.set(
                     (caret.location != NSNotFound as usize && caret.length == 0)
@@ -261,18 +266,67 @@ impl Controller {
     /// text never changes how the rest of the app types.
     fn choose_word_strategy(&self, client: &AnyObject) {
         let strategy = match self.ivars().configured.get() {
-            // Classic mode needs permission to send keystrokes; until macOS
-            // grants it, the word is underlined rather than garbled.
-            Strategy::Classic if post::allowed() => Strategy::Classic,
-            Strategy::Direct
-                if !self.ivars().field_marked.get() && can_report_text(client) != Some(false) =>
-            {
-                Strategy::Direct
+            // The user asked for classic mode in this app.
+            Strategy::Classic => self.classic_or_marked(),
+            Strategy::Marked => Strategy::Marked,
+            // Without underline: in place where the field reports its text,
+            // classic mode where it does not.
+            Strategy::Direct => {
+                if self.ivars().field_unreliable.get() {
+                    self.classic_or_marked()
+                } else if can_report_text(client) == Some(false) {
+                    self.mark_field_unreliable("field cannot report its text");
+                    self.classic_or_marked()
+                } else {
+                    Strategy::Direct
+                }
             }
-            _ => Strategy::Marked,
         };
         self.ivars().strategy.set(strategy);
         self.ivars().caret_after_edit.set(None);
+    }
+
+    /// Classic mode needs permission to send keystrokes; until macOS grants
+    /// it, words are underlined rather than garbled.
+    fn classic_or_marked(&self) -> Strategy {
+        if post::allowed() {
+            Strategy::Classic
+        } else {
+            Strategy::Marked
+        }
+    }
+
+    fn mark_field_unreliable(&self, why: &str) {
+        if !self.ivars().field_unreliable.replace(true) {
+            vlog!("field: {why}; classic mode (or underline) until focus moves");
+        }
+    }
+
+    /// After vkey's first edit in a field, reads it back: a field that shows
+    /// one thing and reports another (some terminals) is found before any
+    /// correction can go wrong. The word goes on in classic mode, since the
+    /// letters are already on screen; without permission it starts over.
+    fn check_first_edit(&self, client: &AnyObject) {
+        if self.ivars().field_checked.get() {
+            return;
+        }
+        let shown = {
+            let engine = self.ivars().engine.borrow();
+            if !engine.is_composing() {
+                return;
+            }
+            engine.preview().to_owned()
+        };
+        self.ivars().field_checked.set(true);
+        if text_before_caret(client, utf16_len(&shown)).as_deref() == Some(shown.as_str()) {
+            return;
+        }
+        self.mark_field_unreliable("field reports text other than what vkey typed");
+        let next = self.classic_or_marked();
+        if next != Strategy::Classic {
+            self.ivars().engine.borrow_mut().reset();
+        }
+        self.ivars().strategy.set(next);
     }
 
     /// Direct mode, mid-word: vkey edits a word only while the text before
@@ -300,12 +354,18 @@ impl Controller {
         let unmoved =
             caret.length == 0 && self.ivars().caret_after_edit.get() == Some(caret.location);
         if text.is_none() || unmoved {
-            vlog!("direct: field cannot be verified, underlining it until focus moves");
-            self.ivars().field_marked.set(true);
+            // The user did not move the caret: the field misreports its text,
+            // and the word is still on screen as vkey typed it.
+            self.mark_field_unreliable("field reports text other than what vkey typed");
+            let next = self.classic_or_marked();
+            if next != Strategy::Classic {
+                self.ivars().engine.borrow_mut().reset();
+            }
+            self.ivars().strategy.set(next);
         } else {
             vlog!("direct: text before caret changed, starting a new word");
+            self.ivars().engine.borrow_mut().reset();
         }
-        self.ivars().engine.borrow_mut().reset();
     }
 
     fn on_activate(&self, client: Option<&AnyObject>) {
@@ -324,7 +384,8 @@ impl Controller {
         });
         self.ivars().configured.set(strategy);
         self.ivars().strategy.set(strategy);
-        self.ivars().field_marked.set(false);
+        self.ivars().field_unreliable.set(false);
+        self.ivars().field_checked.set(false);
         self.ivars().keys_logged.set(0);
         self.ivars().caret_after_edit.set(None);
         vlog!(

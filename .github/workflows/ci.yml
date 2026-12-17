@@ -84,6 +84,13 @@ jobs:
       - name: Engine latency (p99 must stay under 50 µs per key)
         run: cargo run --release --locked -p vkey-engine --example bench -- --max-p99-us 50
       - run: sh scripts/bundle-macos.sh
+      - name: End to end in real apps (TextEdit, Terminal)
+        continue-on-error: true
+        run: |
+          mkdir -p "$HOME/Library/Input Methods"
+          ditto -x -k target/macos/vkey.app/Contents/Resources/InputMethod.zip "$HOME/Library/Input Methods"
+          xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/vkey.app" || true
+          swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app"
       - uses: actions/upload-artifact@v4
         with:
           name: vkey-macos
