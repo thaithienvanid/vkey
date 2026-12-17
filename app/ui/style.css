@@ -212,9 +212,11 @@ label.field { cursor: pointer; }
 .field__value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 /* Exceptions list: fixed columns so every switch and button lines up. */
-.list__head, .list__row { display: grid; grid-template-columns: minmax(0, 1fr) 132px 96px; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); }
+.list__head, .list__row { display: grid; grid-template-columns: minmax(0, 1fr) 124px 124px 88px; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); }
 .list__head { height: 36px; font: 500 12px/16px var(--font-sans); color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); }
-.list__head > :nth-child(2), .list__row > :nth-child(2) { justify-self: center; }
+.list__head > :nth-child(2), .list__row > :nth-child(2), .list__head > :nth-child(3), .list__row > :nth-child(3) { justify-self: center; text-align: center; }
+.au-toggle__input:disabled { cursor: not-allowed; }
+.au-toggle__input:disabled + .au-toggle__track { opacity: .4; }
 .list__row { min-height: 56px; }
 .list__row + .list__row { border-top: 1px solid var(--border-subtle); }
 .list__app { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
@@ -222,7 +224,7 @@ label.field { cursor: pointer; }
 .list__name > span:first-child { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list__sub { font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
 .list__action { justify-self: end; }
-.list__action .au-btn { min-width: 88px; }
+.list__action .au-btn { min-width: 80px; }
 .list__empty { margin: 0; padding: var(--space-5) var(--space-4); color: var(--text-muted); text-align: center; }
 .monogram { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 600 13px/1 var(--font-sans); color: var(--accent); background: var(--accent-soft); }
 

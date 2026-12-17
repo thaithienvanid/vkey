@@ -357,10 +357,12 @@ fn SwitchInput(
     #[prop(optional, into)] labelledby: Option<String>,
     #[prop(optional, into)] describedby: Option<String>,
     #[prop(optional, into)] label: Option<Signal<String>>,
+    #[prop(optional, into)] disabled: Option<Signal<bool>>,
 ) -> impl IntoView {
     view! {
         <span class="au-toggle">
             <input class="au-toggle__input" type="checkbox" role="switch"
+                   prop:disabled=move || disabled.is_some_and(|d| d.get())
                    aria-labelledby=labelledby aria-describedby=describedby
                    aria-label=move || label.map(|l| l.get())
                    prop:checked=move || checked.get()
@@ -653,6 +655,7 @@ fn Apps() -> impl IntoView {
                 <div class="list__head" role="row">
                     <span role="columnheader">{move || cx.t().col_app}</span>
                     <span role="columnheader">{move || cx.t().col_no_underline}</span>
+                    <span role="columnheader">{move || cx.t().col_classic}</span>
                     <span role="columnheader"><span class="sr-only">{move || cx.t().remove}</span></span>
                 </div>
                 <For each=move || rows.get() key=|r| r.id.clone() children=move |r| view! { <ExceptionRow row=r /> } />
@@ -674,10 +677,22 @@ fn ExceptionRow(row: Exception) -> impl IntoView {
         cx.config
             .with(|c| c.no_underline_for(Some(&id.get_value())))
     });
+    let classic = Signal::derive(move || cx.config.with(|c| c.classic_for(Some(&id.get_value()))));
+    let no_classic = Signal::derive(move || !checked.get());
     let set = move |on: bool| {
         cx.edit(|c| {
-            c.apps
-                .insert(id.get_value(), AppSettings { no_underline: on });
+            let entry = c.apps.entry(id.get_value()).or_insert(AppSettings {
+                no_underline: on,
+                classic: false,
+            });
+            entry.no_underline = on;
+        });
+    };
+    let set_classic = move |on: bool| {
+        cx.edit(|c| {
+            if let Some(entry) = c.apps.get_mut(&id.get_value()) {
+                entry.classic = on;
+            }
         });
     };
     let remove = move |_| {
@@ -686,8 +701,11 @@ fn ExceptionRow(row: Exception) -> impl IntoView {
         })
     };
     let label_name = name.clone();
+    let classic_name = name.clone();
     let switch_label =
         Signal::derive(move || format!("{} – {}", label_name, cx.t().col_no_underline));
+    let classic_label =
+        Signal::derive(move || format!("{} – {}", classic_name, cx.t().col_classic));
     let action_label = {
         let name = name.clone();
         move || format!("{} {name}", cx.t().remove)
@@ -700,6 +718,7 @@ fn ExceptionRow(row: Exception) -> impl IntoView {
                 <span class="list__name"><span title=id.get_value()>{name}</span></span>
             </span>
             <span role="cell"><SwitchInput checked=checked on_change=set label=switch_label /></span>
+            <span role="cell"><SwitchInput checked=classic on_change=set_classic label=classic_label disabled=no_classic /></span>
             <span role="cell" class="list__action">
                 <button class="au-btn au-btn--ghost" aria-label=action_label on:click=remove>
                     {move || cx.t().remove}
@@ -735,12 +754,19 @@ fn AppPicker(node: NodeRef<html::Dialog>, exclude: Memo<Vec<Exception>>) -> impl
         }
         query.set(String::new());
     };
-    // An app added from here is an exception: it starts opposite to what
-    // it does now.
+    // An app is added because typing in it looks wrong. Without underline
+    // (the default), classic mode is the fix; if everything is underlined,
+    // the app is set to type without underline.
     let add = move |id: String| {
         cx.edit(|c| {
-            let on = !c.no_underline_for(Some(&id));
-            c.apps.insert(id, AppSettings { no_underline: on });
+            let classic = c.no_underline;
+            c.apps.insert(
+                id,
+                AppSettings {
+                    no_underline: true,
+                    classic,
+                },
+            );
         });
         close();
     };

@@ -73,6 +73,12 @@ pub enum UiLanguage {
 #[serde(rename_all = "kebab-case")]
 pub struct AppSettings {
     pub no_underline: bool,
+    /// Classic mode: corrections are sent as keystrokes (Backspace, then the
+    /// new letters), for apps that cannot correct text in place, such as
+    /// terminals. Needs the Accessibility permission; only applies without
+    /// underline.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub classic: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -135,6 +141,12 @@ impl Config {
             },
             restore_invalid: self.restore_invalid,
         }
+    }
+
+    /// Whether `app` uses classic mode (see [`AppSettings::classic`]).
+    pub fn classic_for(&self, app: Option<&str>) -> bool {
+        app.and_then(|a| self.apps.get(a))
+            .is_some_and(|s| s.classic && s.no_underline)
     }
 
     /// Whether to type without underline in `app` (None: unknown app).
@@ -329,7 +341,13 @@ mod tests {
         assert!(c.no_underline_for(None));
 
         let set = |c: &mut Config, id: &str, on: bool| {
-            c.apps.insert(id.into(), AppSettings { no_underline: on });
+            c.apps.insert(
+                id.into(),
+                AppSettings {
+                    no_underline: on,
+                    classic: false,
+                },
+            );
         };
         set(&mut c, "com.google.Chrome", false);
         assert!(!c.no_underline_for(Some("com.google.Chrome")));
@@ -340,6 +358,22 @@ mod tests {
         assert!(!c.no_underline_for(Some("com.apple.Notes")));
         set(&mut c, "com.apple.Notes", true);
         assert!(c.no_underline_for(Some("com.apple.Notes")));
+    }
+
+    #[test]
+    fn classic_mode_is_per_app_and_needs_no_underline() {
+        let mut c: Config = toml::from_str(
+            "[apps]\n\"com.superlogical.rex\" = { no-underline = true, classic = true }\n\"a\" = { no-underline = false, classic = true }\n\"b\" = { no-underline = true }\n",
+        )
+        .unwrap();
+        assert!(c.classic_for(Some("com.superlogical.rex")));
+        assert!(!c.classic_for(Some("a")), "classic needs no underline");
+        assert!(!c.classic_for(Some("b")));
+        assert!(!c.classic_for(None));
+        // Off is not written, so files stay short.
+        c.apps.remove("a");
+        c.apps.remove("com.superlogical.rex");
+        assert!(!toml::to_string(&c).unwrap().contains("classic"));
     }
 
     #[test]

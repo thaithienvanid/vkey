@@ -161,14 +161,15 @@ The status indicator and quick menu come from the IME itself, through the system
 
 ### Composition
 
-Two strategies:
+Three strategies:
 
-1. **Direct replace** (no underline). Letters go straight into the document and are corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16.
-2. **Marked text**. The word is marked text, committed at a word boundary. vkey asks for no underline, but many apps draw one anyway.
+1. **Direct replace** (no underline, the default). Letters go straight into the document and are corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16. Works where the app implements text replacement and reports its text; most editors and browsers do.
+2. **Marked text** (underline). The word is marked text, committed at a word boundary. Works in every app, because every app must support marked text; vkey asks for no underline, but many apps draw one anyway.
+3. **Classic mode** (no underline, opt-in per app). Corrections are sent as keystrokes: Backspaces, then the new letters, as one ordered sequence (`CGEventPost`), the method the widely used Vietnamese tools rely on. Works in any app that accepts typing, terminals included, without asking the app for its text. vkey is already the selected input source and receives the keys; it only *sends* keystrokes, which needs the Accessibility permission, asked once when a classic-mode app is first used. No event tap: nothing watches keys system-wide. Each keystroke vkey sends carries a tag (`kCGEventSourceUserData`), so it passes straight through when it comes back to the input source. A plain letter with nothing to correct, or a boundary key after a correct word, is the user's own key and goes through untouched; when a correction is needed, the boundary key (Space, Return) is held and sent after it, so it can never land first. Backspaces count characters (vkey's letters are precomposed), not UTF-16 units. Until permission is granted, a classic-mode app is underlined rather than garbled.
 
 The rules, in order:
 
-1. **Configured per app.** One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app; there is no built-in list. The user can set any app apart with the same switch (`[apps]`), which wins over the global switch.
+1. **Configured per app.** One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app; there is no built-in list. The user can set any app apart (`[apps]`) with the same switch, plus **Classic mode** (`classic`, only without underline). An app added in the settings starts in classic mode, because an app is added when typing in it looks wrong.
 2. **Decided per word.** At the first key of a word in a direct app, vkey asks the field for the character before the caret. A field that cannot answer gets marked text for that word, before anything is typed, so no word is split between the strategies. Nothing is remembered app-wide: one field that cannot report its text never changes the rest of the app.
 3. **Never rewrite what cannot be verified.** Before every edit mid-word, the text before the caret must be exactly the word vkey typed. On any mismatch vkey lets the word go and the key starts a new word; it never asks the app to convert or replace text it has not verified.
 4. **Learn per field.** If verification fails while the caret is still where vkey's last edit left it, the user did not move it: the field reports text other than what it shows (some terminals). That field is underlined from the next word until focus moves.
@@ -230,7 +231,7 @@ One window, sidebar on the left, following system appearance. Few settings, plai
 | --- | --- | --- |
 | Welcome | Shown only while vkey is not ready: install and turn on (automatic), choose Telex/VNI/Simple Telex, try it | Built |
 | Typing | Method, "Try it" box, Type without underline, Keep English words, Switch with Control-Shift, tone mark position | Built |
-| Apps | Remember language per app (off by default: one V/E state everywhere, as the menu bar shows); exceptions list with the same no-underline switch per app (no built-in entries), apps added by name from a searchable picker | Built |
+| Apps | Remember language per app (off by default: one V/E state everywhere, as the menu bar shows); exceptions list with a no-underline switch and a classic-mode switch per app (no built-in entries), apps added by name from a searchable picker | Built |
 | About | Versions, status, language, update/reinstall, show welcome, settings folder | Built |
 | Smart | English word list, auto-capitalise, Quick Telex | M4 |
 | Macros | Searchable shortcut → expansion table, import/export | M4 |

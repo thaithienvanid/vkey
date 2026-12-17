@@ -70,8 +70,19 @@ Open Notes or TextEdit and type `tieengs vieetj` followed by a space: you get **
   app remember its own, turn on **Remember language per app** under Apps.
 
 Letters go straight into the text with no underline, in every app. A text field that
-can't take corrections in place shows the word underlined until you finish it. To keep
-the underline in an app, add it under **Apps** in vkey and turn its switch off.
+can't take corrections in place shows the word underlined until you finish it.
+
+**An app types wrong (often a terminal)?** In vkey → **Apps**, click **Add app…** and pick
+it. It starts in **Classic mode**: vkey fixes each word by sending Backspace and the new
+letters, which works in any app. The first time you type in it, macOS asks to allow vkey
+under **System Settings → Privacy & Security → Accessibility**: turn vkey on there. Until
+you do, that app shows the underline instead.
+
+vkey is not signed with an Apple Developer ID yet, so after each **update** macOS may
+treat it as a new app: if classic mode stops working, remove vkey from the Accessibility
+list (select, **−**) and allow it again.
+
+To keep the underline in an app instead, turn its **Without underline** switch off.
 
 ## Settings
 

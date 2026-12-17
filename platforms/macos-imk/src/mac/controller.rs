@@ -30,7 +30,7 @@ use objc2_input_method_kit::{IMKInputController, IMKServer};
 use vkey_config::{Config, Mode, Toggle};
 use vkey_engine::Engine;
 
-use super::shared;
+use super::{post, shared};
 use crate::hotkey::{Mods, TapToggle};
 use crate::keys::{Action, classify};
 use crate::respond::{ClientOp, Strategy, respond, strategy_for, utf16_len};
@@ -154,6 +154,10 @@ define_class!(
 
 impl Controller {
     fn on_event(&self, event: &NSEvent, client: &AnyObject) -> bool {
+        // A keystroke vkey sent itself (classic mode): it is already final.
+        if post::is_ours(event) {
+            return false;
+        }
         let flags = event.modifierFlags();
         let mods = Mods {
             control: flags.contains(NSEventModifierFlags::Control),
@@ -221,6 +225,7 @@ impl Controller {
                 Some(ClientOp::Insert(_)) => "insert",
                 Some(ClientOp::ClearMark) => "clear-mark",
                 Some(ClientOp::Replace { .. }) => "replace",
+                Some(ClientOp::Keys { .. }) => "keys",
             };
             vlog!(
                 "key {} -> {op}, handled={}",
@@ -232,6 +237,11 @@ impl Controller {
             Some(ClientOp::Mark(text)) => set_marked(client, &text),
             Some(ClientOp::Insert(text)) => insert(client, &text),
             Some(ClientOp::ClearMark) => set_marked(client, ""),
+            Some(ClientOp::Keys {
+                delete,
+                text,
+                then_key,
+            }) => post::send(delete, &text, then_key.then_some(event)),
             Some(ClientOp::Replace { old, new }) => {
                 replace(client, &old, &new);
                 let caret = selected_range(client);
@@ -250,14 +260,18 @@ impl Controller {
     /// underlined. Decided per word, so one field that cannot report its
     /// text never changes how the rest of the app types.
     fn choose_word_strategy(&self, client: &AnyObject) {
-        let direct = self.ivars().configured.get() == Strategy::Direct
-            && !self.ivars().field_marked.get()
-            && can_report_text(client) != Some(false);
-        self.ivars().strategy.set(if direct {
+        let strategy = match self.ivars().configured.get() {
+            // Classic mode needs permission to send keystrokes; until macOS
+            // grants it, the word is underlined rather than garbled.
+            Strategy::Classic if post::allowed() => Strategy::Classic,
             Strategy::Direct
-        } else {
-            Strategy::Marked
-        });
+                if !self.ivars().field_marked.get() && can_report_text(client) != Some(false) =>
+            {
+                Strategy::Direct
+            }
+            _ => Strategy::Marked,
+        };
+        self.ivars().strategy.set(strategy);
         self.ivars().caret_after_edit.set(None);
     }
 
@@ -370,6 +384,19 @@ impl Controller {
         };
         match self.ivars().strategy.get() {
             Strategy::Marked => finish(client, &text),
+            // Classic: the word is already typed; send the fix as keystrokes.
+            Strategy::Classic => {
+                if text != shown {
+                    let common = shown
+                        .chars()
+                        .zip(text.chars())
+                        .take_while(|(a, b)| a == b)
+                        .count();
+                    let delete = shown.chars().count() - common;
+                    let tail: String = text.chars().skip(common).collect();
+                    post::send(delete, &tail, None);
+                }
+            }
             // The word is already in the document; fix it only if it changed
             // (e.g. restored to English) and is still where vkey left it.
             Strategy::Direct => {
