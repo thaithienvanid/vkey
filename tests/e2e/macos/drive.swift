@@ -147,6 +147,16 @@ func ensureVkey() {
     if !currentID().hasPrefix(bundleID) { _ = selectVkey(); usleep(300_000) }
 }
 
+/// Waits until `bundle` is the frontmost app (a cold launch can take a
+/// while), then a moment for its window to take focus.
+func waitFront(_ bundle: String) {
+    for _ in 0..<40 {
+        if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundle { break }
+        usleep(250_000)
+    }
+    usleep(800_000)
+}
+
 func textEdit() {
     // macOS's own spelling correction rewrites words after a space; it is not
     // part of vkey, so it is off for these checks.
@@ -157,7 +167,7 @@ func textEdit() {
     let doc = NSTemporaryDirectory() + "vkey-e2e.txt"
     FileManager.default.createFile(atPath: doc, contents: Data())
     _ = run("/usr/bin/open", ["-a", "TextEdit", doc])
-    sleep(3)
+    waitFront("com.apple.TextEdit")
     for (input, want) in cases {
         guard let field = focused() else { log("TextEdit: no focused field"); failures += 1; return }
         AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, "" as CFString)
@@ -185,7 +195,8 @@ func terminal() {
         try? "#!/bin/sh\ncat > \(out)\n".write(toFile: script, atomically: true, encoding: .utf8)
         _ = run("/bin/chmod", ["+x", script])
         _ = run("/usr/bin/open", ["-a", "Terminal", script])
-        sleep(3)
+        waitFront("com.apple.Terminal")
+        sleep(1) // the new window's shell starts `cat`
         ensureVkey()
         type(input)
         press(36) // Return: cat writes the line
