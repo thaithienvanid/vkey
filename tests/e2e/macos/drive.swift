@@ -230,13 +230,34 @@ func press(button title: String, in bundle: String) -> Bool {
     return search(AXUIElementCreateApplication(app.processIdentifier), 0)
 }
 
+/// A real mouse click at `point` (top-left origin, points).
+func click(_ point: CGPoint) {
+    let src = CGEventSource(stateID: .hidSystemState)
+    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
+        CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: point, mouseButton: .left)?
+            .post(tap: .cghidEventTap)
+        usleep(80_000)
+    }
+}
+
 // The user's one step: macOS asks “Allow “vkey” to enable “vkey”?”.
 var allowed = false
-for _ in 0..<15 {
-    if press(button: "Allow", in: "com.apple.systempreferences") { allowed = true; break }
+for _ in 0..<10 {
+    for app in NSWorkspace.shared.runningApplications {
+        guard let id = app.bundleIdentifier else { continue }
+        if press(button: "Allow", in: id) { log("Allow pressed in \(id)"); allowed = true; break }
+    }
+    if allowed { break }
     sleep(1)
 }
-log("clicked Allow: \(allowed)")
+if !allowed {
+    // Drawn by a remote view that Accessibility cannot reach: click where the
+    // button is (measured on the 1024×768 CI screen, scaled to this screen).
+    let frame = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1024, height: 768)
+    let point = CGPoint(x: 571 * frame.width / 1024, y: 439 * frame.height / 768)
+    log("clicking Allow at \(point) on a \(frame.size) screen")
+    click(point)
+}
 sleep(2)
 shot("3-after-allow")
 log("parent enabled: \(enabled(bundleID))")
