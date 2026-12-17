@@ -86,6 +86,7 @@ jobs:
       - run: sh scripts/bundle-macos.sh
       - name: End to end in real apps (TextEdit, Terminal)
         continue-on-error: true
+        timeout-minutes: 15
         run: |
           mkdir -p "$HOME/Library/Input Methods"
           ditto -x -k target/macos/vkey.app/Contents/Resources/InputMethod.zip "$HOME/Library/Input Methods"
