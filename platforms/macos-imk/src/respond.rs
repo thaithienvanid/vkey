@@ -113,6 +113,16 @@ fn direct(outcome: Outcome, key: Key) -> Response {
             op: None,
             handled: false,
         },
+        // Backspace removing just the last character: the app's own Backspace
+        // does exactly that (some apps ignore a replacement with no text).
+        Outcome::Update(edit)
+            if key == Key::Backspace && edit.new.is_empty() && edit.old.chars().count() == 1 =>
+        {
+            Response {
+                op: None,
+                handled: false,
+            }
+        }
         Outcome::Update(edit) => Response {
             op: Some(ClientOp::Replace {
                 old: edit.old,
@@ -516,6 +526,23 @@ mod tests {
         assert_eq!(e.preview(), "người");
         let r = run(&mut e, Strategy::Classic, Key::Backspace);
         assert_eq!(r.op, classic_keys(1, "", false));
+    }
+
+    #[test]
+    fn direct_backspace_of_one_letter_is_the_apps_own() {
+        let mut e = Engine::new(EngineConfig::default());
+        for c in "tieengs".chars() {
+            run(&mut e, Strategy::Direct, Key::Char(c));
+        }
+        let r = run(&mut e, Strategy::Direct, Key::Backspace);
+        assert_eq!(
+            r,
+            Response {
+                op: None,
+                handled: false
+            }
+        );
+        assert_eq!(e.preview(), "tiến");
     }
 
     #[test]

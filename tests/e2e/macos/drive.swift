@@ -148,6 +148,12 @@ func ensureVkey() {
 }
 
 func textEdit() {
+    // macOS's own spelling correction rewrites words after a space; it is not
+    // part of vkey, so it is off for these checks.
+    for key in ["NSAutomaticSpellingCorrectionEnabled", "NSAutomaticTextReplacementEnabled",
+                "WebAutomaticSpellingCorrectionEnabled", "NSAutomaticQuoteSubstitutionEnabled"] {
+        _ = run("/usr/bin/defaults", ["write", "-g", key, "-bool", "false"])
+    }
     let doc = NSTemporaryDirectory() + "vkey-e2e.txt"
     FileManager.default.createFile(atPath: doc, contents: Data())
     _ = run("/usr/bin/open", ["-a", "TextEdit", doc])
@@ -158,7 +164,15 @@ func textEdit() {
         usleep(200_000)
         ensureVkey()
         type(input)
-        check("TextEdit", text(of: field) ?? "<unreadable>", want)
+        // Wait until the text stops changing (the app may still be catching up).
+        var got = text(of: field) ?? "<unreadable>"
+        for _ in 0..<15 {
+            usleep(200_000)
+            let now = text(of: field) ?? "<unreadable>"
+            if now == got { break }
+            got = now
+        }
+        check("TextEdit", got, want)
     }
     _ = run("/usr/bin/pkill", ["-x", "TextEdit"])
 }
@@ -288,7 +302,7 @@ terminal()
 let logPath = NSHomeDirectory() + "/Library/Logs/vkey.log"
 if let text = try? String(contentsOfFile: logPath, encoding: .utf8) {
     log("--- vkey.log (last lines) ---")
-    log(text.split(separator: "\n").filter { $0.contains("FAIL") || $0.contains("field") || $0.contains("debug") || $0.contains("activate") }.suffix(400).joined(separator: "\n"))
+    log(text.split(separator: "\n").filter { $0.contains("FAIL") || $0.contains("field") || $0.contains("debug") || $0.contains("activate") }.suffix(2000).joined(separator: "\n"))
 }
 log(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
