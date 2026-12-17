@@ -91,6 +91,13 @@ jobs:
           ditto -x -k target/macos/vkey.app/Contents/Resources/InputMethod.zip "$HOME/Library/Input Methods"
           xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/vkey.app" || true
           swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app"
+      - name: Screenshots of the end-to-end run
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: ${{ runner.temp }}/vkey-shots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: vkey-macos

@@ -182,11 +182,18 @@ func terminal() {
 
 // MARK: main
 
+let shots = (ProcessInfo.processInfo.environment["RUNNER_TEMP"] ?? NSTemporaryDirectory()) + "/vkey-shots"
+try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+func shot(_ name: String) { _ = run("/usr/sbin/screencapture", ["-x", "\(shots)/\(name).png"]); log("screenshot \(name)") }
+shot("0-start")
+
 log("accessibility trusted (driver): \(AXIsProcessTrusted())")
 // The product's own install path: registers vkey and adds both modes to
 // macOS's saved list of input sources.
 log("vkey --register exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
+shot("1-after-register")
 sleep(3)
+shot("2-after-3s")
 for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
     let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
     log("registered: \(id)")
@@ -232,33 +239,6 @@ if !currentID().hasPrefix(bundleID) {
     state("C selected?")
 }
 
-// D: Apple's own Vietnamese input method through the same calls.
-let appleVI = "com.apple.inputmethod.VietnameseIM"
-for s in sources([kTISPropertyBundleID: appleVI as CFString]) {
-    let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
-    log("D apple \(id): enable=\(TISEnableInputSource(s)) enabled=\(prop(s, kTISPropertyInputSourceIsEnabled) as? Bool ?? false) type=\(prop(s, kTISPropertyInputSourceType) as? String ?? "?")")
-}
-if let telex = source("com.apple.inputmethod.VietnameseIM.VietnameseSimpleTelex") {
-    log("D2 select apple telex: \(TISSelectInputSource(telex)) current=\(currentID())")
-    sleep(1)
-    log("D2 current after 1s: \(currentID())")
-    if let us = source("com.apple.keylayout.US") { TISSelectInputSource(us) }
-}
-_ = run("/bin/sh", ["-c", "plutil -p \"$(dirname \"$(mdfind -name VietnameseIM.app | head -1)\")/VietnameseIM.app/Contents/Info.plist\" 2>/dev/null || find /System/Library -maxdepth 4 -name 'VietnameseIM.app' -exec plutil -p {}/Contents/Info.plist \\;"])
-_ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
-_ = run("/usr/bin/codesign", ["-dv", "--verbose=2", imePath])
-
-// F: signed without the hardened runtime option.
-if !currentID().hasPrefix(bundleID) {
-    log("F re-sign: \(run("/usr/bin/codesign", ["--force", "--deep", "--sign", "-", imePath]))")
-    TISRegisterInputSource(URL(fileURLWithPath: imePath) as CFURL)
-    sleep(2)
-    if let p = source(bundleID) { log("F enable parent: \(TISEnableInputSource(p))") }
-    state("F")
-    if let v = source(bundleID + ".vi") { log("F select vi: \(TISSelectInputSource(v))") }
-    state("F selected?")
-}
-
 // E: vkey's input source running (as when macOS starts it).
 if !currentID().hasPrefix(bundleID) {
     let ime = Process()
@@ -278,6 +258,10 @@ for attempt in 1...3 {
     if selected && currentID().hasPrefix(bundleID) { break }
     sleep(1)
 }
+shot("3-before-giving-up")
+_ = run("/usr/bin/open", ["x-apple.systempreferences:com.apple.Keyboard-Settings.extension"])
+sleep(4)
+shot("4-keyboard-settings")
 if !currentID().hasPrefix(bundleID) {
     log("vkey could not be selected")
     _ = run("/usr/bin/log", ["show", "--last", "2m", "--style", "compact", "--predicate",

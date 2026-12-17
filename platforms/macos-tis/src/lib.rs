@@ -10,7 +10,7 @@ use std::ffi::c_void;
 
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2_foundation::{NSArray, NSDictionary, NSMutableArray, NSNumber, NSString, NSURL};
+use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, NSURL};
 
 type OSStatus = i32;
 type CFRef = *const c_void;
@@ -34,7 +34,6 @@ unsafe extern "C" {
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     fn CFPreferencesCopyAppValue(key: CFRef, app: CFRef) -> CFRef;
-    fn CFPreferencesSetAppValue(key: CFRef, value: CFRef, app: CFRef);
     fn CFPreferencesAppSynchronize(app: CFRef) -> u8;
 }
 
@@ -100,45 +99,48 @@ pub fn register(
     )
 }
 
-/// Registers the bundle at `path`, adds it and its input modes (`modes`)
-/// to the user's input sources, and selects `select_id`. Returns whether
-/// vkey is in the user's input sources and turned on.
+/// Registers the bundle at `path`, turns on the input method and its
+/// `modes`, and selects `select_id`. Returns whether `select_id` can be
+/// selected (the input method itself is on).
 ///
-/// Two places must agree. The input menu survives restarts and log-outs
-/// through macOS's saved list (`AppleEnabledInputSources` in
-/// `com.apple.HIToolbox`); on recent macOS, `TISEnableInputSource` alone
-/// answers success for a third-party input method without saving it. The
-/// running session needs the input method itself (the parent of its modes)
-/// and its modes turned on: selecting a mode whose parent is off fails with
-/// `paramErr`. So vkey writes its entries into the saved list the way System
-/// Settings does, turns the parent and the modes on for the session, and
-/// selects. It never restarts macOS's input helpers. Safe to call
-/// repeatedly, ideally from a long-lived process such as the vkey app.
+/// The input method itself (the parent of its modes) must be on: selecting a
+/// mode whose parent is off fails with `paramErr`. macOS may hold a
+/// third-party input method until the user approves it, while still
+/// answering success and marking the modes on; so "on" is judged by the
+/// parent, never by the modes. Safe to call repeatedly, ideally from a
+/// long-lived process such as the vkey app.
 pub fn turn_on(path: &str, bundle_id: &str, modes: &[&str], select_id: &str) -> bool {
     if sources(unsafe { kTISPropertyBundleID }, bundle_id, true).is_empty() {
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
         unsafe { TISRegisterInputSource(Retained::as_ptr(&url) as CFRef) };
     }
-    add_to_saved(bundle_id, modes);
-    let found = sources(unsafe { kTISPropertyBundleID }, bundle_id, true);
-    for s in &found {
-        let src = Retained::as_ptr(s) as CFRef;
-        if !flag(src, unsafe { kTISPropertyInputSourceIsEnabled }) {
-            unsafe { TISEnableInputSource(src) };
+    // The input method first, then its modes.
+    let mut ids: Vec<&str> = vec![bundle_id];
+    ids.extend_from_slice(modes);
+    for id in &ids {
+        if let Some(s) = sources(unsafe { kTISPropertyInputSourceID }, id, true).first() {
+            let src = Retained::as_ptr(s) as CFRef;
+            if !flag(src, unsafe { kTISPropertyInputSourceIsEnabled }) {
+                unsafe { TISEnableInputSource(src) };
+            }
         }
     }
-    let saved = saved_modes();
-    let on = !found.is_empty()
-        && modes.iter().all(|m| saved.iter().any(|s| s == m))
-        && found.iter().all(|s| {
-            flag(Retained::as_ptr(s) as CFRef, unsafe {
-                kTISPropertyInputSourceIsEnabled
-            })
-        });
+    let on = parent_enabled(bundle_id);
     if on && !current_id().is_some_and(|id| id.starts_with(bundle_id)) {
         select(select_id);
     }
     on
+}
+
+/// Whether the input method itself is on (see [`turn_on`]).
+pub fn parent_enabled(bundle_id: &str) -> bool {
+    sources(unsafe { kTISPropertyInputSourceID }, bundle_id, true)
+        .first()
+        .is_some_and(|s| {
+            flag(Retained::as_ptr(s) as CFRef, unsafe {
+                kTISPropertyInputSourceIsEnabled
+            })
+        })
 }
 
 /// The saved list of input sources, as plist entries.
@@ -178,74 +180,6 @@ pub fn saved_modes() -> Vec<String> {
         .collect()
 }
 
-fn write_saved(entries: &[Retained<AnyObject>]) -> bool {
-    let app = NSString::from_str(HITOOLBOX);
-    let key = NSString::from_str(ENABLED_KEY);
-    let refs: Vec<&AnyObject> = entries.iter().map(|e| &**e).collect();
-    let list = NSMutableArray::<AnyObject>::from_slice(&refs);
-    unsafe {
-        CFPreferencesSetAppValue(
-            Retained::as_ptr(&key) as CFRef,
-            Retained::as_ptr(&list) as CFRef,
-            Retained::as_ptr(&app) as CFRef,
-        );
-        CFPreferencesAppSynchronize(Retained::as_ptr(&app) as CFRef) != 0
-    }
-}
-
-/// One saved-list entry, as System Settings writes it.
-fn entry(pairs: &[(&str, &str)]) -> Retained<AnyObject> {
-    let keys: Vec<Retained<NSString>> = pairs.iter().map(|(k, _)| NSString::from_str(k)).collect();
-    let values: Vec<Retained<NSString>> =
-        pairs.iter().map(|(_, v)| NSString::from_str(v)).collect();
-    let keys: Vec<&NSString> = keys.iter().map(|k| &**k).collect();
-    let values: Vec<&AnyObject> = values.iter().map(|v| -> &AnyObject { v }).collect();
-    let dict = NSDictionary::<NSString, AnyObject>::from_slices(&keys, &values);
-    Retained::into_super(Retained::into_super(dict))
-}
-
-/// Adds `bundle_id` and its `modes` to the saved list, keeping everything
-/// already there. Returns whether anything was written.
-fn add_to_saved(bundle_id: &str, modes: &[&str]) -> bool {
-    let mut entries = saved_entries();
-    let has = |entries: &[Retained<AnyObject>], key: &str, value: &str| {
-        entries
-            .iter()
-            .any(|e| entry_value(e, key).as_deref() == Some(value))
-    };
-    let before = entries.len();
-    if !entries.iter().any(|e| {
-        entry_value(e, "Bundle ID").as_deref() == Some(bundle_id)
-            && entry_value(e, "Input Mode").is_none()
-    }) {
-        entries.push(entry(&[
-            ("Bundle ID", bundle_id),
-            ("InputSourceKind", "Keyboard Input Method"),
-        ]));
-    }
-    for mode in modes {
-        if !has(&entries, "Input Mode", mode) {
-            entries.push(entry(&[
-                ("Bundle ID", bundle_id),
-                ("Input Mode", mode),
-                ("InputSourceKind", "Input Mode"),
-            ]));
-        }
-    }
-    entries.len() != before && write_saved(&entries)
-}
-
-/// Removes every entry of `bundle_id` from the saved list.
-fn remove_from_saved(bundle_id: &str) -> bool {
-    let entries = saved_entries();
-    let kept: Vec<Retained<AnyObject>> = entries
-        .iter()
-        .filter(|e| entry_value(e, "Bundle ID").as_deref() != Some(bundle_id))
-        .cloned()
-        .collect();
-    kept.len() != entries.len() && write_saved(&kept)
-}
-
 /// For `--diagnose`: what macOS reports for each of `bundle_id`'s input
 /// sources, and whether each is in the saved list. Changes nothing.
 pub fn diagnose(bundle_id: &str) -> Vec<String> {
@@ -276,7 +210,6 @@ fn flag(src: CFRef, key: CFRef) -> bool {
 /// Turns off all of `bundle_id`'s input sources, so deleting the bundle
 /// afterwards leaves macOS with nothing stale to remember.
 pub fn unregister(bundle_id: &str) {
-    remove_from_saved(bundle_id);
     for s in sources(unsafe { kTISPropertyBundleID }, bundle_id, true) {
         unsafe { TISDisableInputSource(Retained::as_ptr(&s) as CFRef) };
     }
@@ -295,7 +228,7 @@ pub struct SourceStatus {
 
 /// All input sources macOS has registered for `bundle_id`.
 pub fn status(bundle_id: &str) -> Vec<SourceStatus> {
-    let saved = saved_modes();
+    let parent_on = parent_enabled(bundle_id);
     sources(unsafe { kTISPropertyBundleID }, bundle_id, true)
         .iter()
         .map(|s| {
@@ -310,13 +243,9 @@ pub fn status(bundle_id: &str) -> Vec<SourceStatus> {
             let selectable = flag(unsafe { kTISPropertyInputSourceIsSelectCapable });
             let reported_enabled = flag(unsafe { kTISPropertyInputSourceIsEnabled });
             SourceStatus {
-                // An input mode is on when it is in the saved list; macOS's
-                // own flag can say on when it is not (see `turn_on`).
-                enabled: if selectable {
-                    saved.contains(&id)
-                } else {
-                    reported_enabled
-                },
+                // A mode is usable only when the input method itself is on;
+                // macOS can mark a mode on while it is not (see `turn_on`).
+                enabled: reported_enabled && (!selectable || parent_on),
                 reported_enabled,
                 id,
                 selectable,
