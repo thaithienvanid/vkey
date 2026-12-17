@@ -29,10 +29,11 @@ opens without the warning:
 xattr -dr com.apple.quarantine /Applications/vkey.app
 ```
 
-vkey installs its input source and asks macOS to turn it on. Recent macOS versions
-require you to add a new input method yourself, once: if so, the window says so. Click
-**Open Input Sources**, then **+**, search `vkey`, choose **vkey – Vietnamese** and click
-**Add**. The window turns green by itself and the menu bar shows a **V**. It also lets you
+vkey installs its input source, adds **vkey – Vietnamese** and **vkey – English** to your
+input sources and selects Vietnamese; the menu bar shows a **V** after a few seconds. If
+it doesn't, the window asks you to add it once yourself: click **Open Input Sources**, then
+**+**, search `vkey`, choose **vkey – Vietnamese** and click **Add**. The window turns green
+by itself. It also lets you
 choose **Telex or VNI** and **try it** in a test box. The window is in Vietnamese when your Mac
 is, and you can change the language under **About**.
 

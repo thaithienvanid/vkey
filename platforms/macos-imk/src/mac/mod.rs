@@ -36,12 +36,14 @@ pub fn main() {
         return;
     }
     if std::env::args().any(|a| a == "--register") {
+        let (vi, en) = (format!("{bundle_id}.vi"), format!("{bundle_id}.en"));
         match tis::register(
             &bundle.bundlePath().to_string(),
             &bundle_id,
-            &format!("{bundle_id}.vi"),
+            &[&vi, &en],
+            &vi,
         ) {
-            Ok(()) => println!("vkey is registered and enabled. Pick it from the input menu."),
+            Ok(()) => println!("vkey is added to your input sources and selected."),
             Err(e) => {
                 eprintln!("vkey: {e}");
                 std::process::exit(1);

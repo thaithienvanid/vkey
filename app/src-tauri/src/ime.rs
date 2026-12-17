@@ -120,28 +120,30 @@ mod mac {
             .args(["-dr", "com.apple.quarantine"])
             .arg(&dest)
             .status();
-        // Turning on and selecting happen here, in this long-lived app, never
-        // in a copy of the input source: macOS treats that copy quitting as
-        // vkey quitting and drops what it just turned on. macOS may list a
-        // new input source only a moment later; the app then calls
-        // `turn_on` again until it is on. Stopping the old copy above
-        // dropped the user to ABC, so select vkey again if it was selected.
-        turn_on_at(&dest, !already_on || was_selected);
+        // Adding and selecting happen here, in this long-lived app, never in
+        // a copy of the input source: macOS treats that copy quitting as vkey
+        // quitting. The input helpers restart to read the new list, so the
+        // app calls `turn_on` again until vkey is in the menu and selected.
+        // On a first install or a selected update, vkey is selected again.
+        if !already_on || was_selected {
+            turn_on_at(&dest);
+        }
         Ok(())
     }
 
-    fn turn_on_at(dest: &Path, select: bool) -> bool {
+    fn turn_on_at(dest: &Path) -> bool {
         let Some(path) = dest.to_str() else {
             return false;
         };
-        vkey_macos_tis::turn_on(path, IME_ID, &format!("{IME_ID}.vi"), select)
+        let (vi, en) = (format!("{IME_ID}.vi"), format!("{IME_ID}.en"));
+        vkey_macos_tis::turn_on(path, IME_ID, &[&vi, &en], &vi)
     }
 
-    /// Turns on any vkey input mode that is off (registering vkey first if
-    /// macOS has not listed it), selecting Vietnamese if anything changed.
+    /// Adds both vkey input modes to the user's input sources if they are
+    /// missing (registering vkey first if needed), and selects Vietnamese.
     pub fn turn_on() {
         if let Some(dest) = installed().filter(|p| p.exists()) {
-            turn_on_at(&dest, false);
+            turn_on_at(&dest);
         }
     }
 
