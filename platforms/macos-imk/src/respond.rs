@@ -359,11 +359,12 @@ mod tests {
         for c in "as".chars() {
             run(&mut e, Strategy::Direct, Key::Char(c));
         }
+        // Backspace removing the last letter is the app's own Backspace.
         assert_eq!(
             run(&mut e, Strategy::Direct, Key::Backspace),
             Response {
-                op: replace("á", ""),
-                handled: true
+                op: None,
+                handled: false
             }
         );
         run(&mut e, Strategy::Direct, Key::Char('b'));
