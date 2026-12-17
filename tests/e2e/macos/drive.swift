@@ -207,6 +207,8 @@ shot("0-start")
 FileManager.default.createFile(atPath: NSHomeDirectory() + "/Library/Logs/vkey.debug", contents: Data())
 
 log("accessibility trusted (driver): \(AXIsProcessTrusted())")
+// Never let one slow app stall the run.
+AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 2.0)
 // The product's own install path: registers vkey and adds both modes to
 // macOS's saved list of input sources.
 log("vkey --register exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
@@ -256,23 +258,17 @@ func click(_ point: CGPoint) {
     }
 }
 
-// The user's one step: macOS asks “Allow “vkey” to enable “vkey”?”.
-var allowed = false
-for _ in 0..<10 {
-    for app in NSWorkspace.shared.runningApplications {
-        guard let id = app.bundleIdentifier else { continue }
-        if press(button: "Allow", in: id) { log("Allow pressed in \(id)"); allowed = true; break }
-    }
-    if allowed { break }
-    sleep(1)
-}
-if !allowed {
-    // Drawn by a remote view that Accessibility cannot reach: click where the
-    // button is (measured on the 1024×768 CI screen, scaled to this screen).
-    let frame = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1024, height: 768)
-    let point = CGPoint(x: 571 * frame.width / 1024, y: 439 * frame.height / 768)
-    log("clicking Allow at \(point) on a \(frame.size) screen")
-    click(point)
+// The user's one step: macOS asks “Allow “vkey” to enable “vkey”?”. The
+// dialog is a remote view Accessibility cannot reach, so click where the
+// button is (measured on the 1024×768 CI screen, scaled to this screen),
+// and check that vkey's input method turned on.
+let frame = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1024, height: 768)
+let allowPoint = CGPoint(x: 571 * frame.width / 1024, y: 439 * frame.height / 768)
+for attempt in 1...3 where !enabled(bundleID) {
+    sleep(2)
+    log("clicking Allow at \(allowPoint) (attempt \(attempt))")
+    click(allowPoint)
+    sleep(2)
 }
 sleep(2)
 shot("3-after-allow")

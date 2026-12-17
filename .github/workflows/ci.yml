@@ -91,8 +91,13 @@ jobs:
           mkdir -p "$HOME/Library/Input Methods"
           ditto -x -k target/macos/vkey.app/Contents/Resources/InputMethod.zip "$HOME/Library/Input Methods"
           xattr -dr com.apple.quarantine "$HOME/Library/Input Methods/vkey.app" || true
-          swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app"
+          mkdir -p "$RUNNER_TEMP/vkey-shots"
+          swift tests/e2e/macos/drive.swift "$HOME/Library/Input Methods/vkey.app" 2>&1 | tee "$RUNNER_TEMP/vkey-shots/driver.log"
+          exit "${PIPESTATUS[0]}"
       - name: Screenshots of the end-to-end run
+        if: always()
+        run: cp "$HOME/Library/Logs/vkey.log" "$RUNNER_TEMP/vkey-shots/" 2>/dev/null || true
+      - name: Upload the end-to-end record
         if: always()
         uses: actions/upload-artifact@v4
         with:
