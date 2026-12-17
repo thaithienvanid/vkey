@@ -7,17 +7,21 @@ page is the checklist for testing that on a real Mac, and the record of the resu
 
 With vkey selected (**V** in the menu bar) and default settings:
 
-1. Click into a text field and type `tieengs vieetj ddaays laf mootj caau.` followed by
-   Return. Expected: **tiếng việt đấy là một câu.**
-2. Type `uss ww class ` . Expected: **us w class**.
-3. Type `tieengs`, press **Backspace** once, then Space. Expected: **tiến**.
-4. Type `vieetj`, then click somewhere else in the text and type `a`. Expected: the earlier
-   word is untouched and **a** appears where you clicked.
-5. Type `tieengs`, press **Esc**. Expected: **tieengs**.
-6. Type `vieetj ` and press **⌘Z**. Note what the undo does.
-7. In a password field in the app (if it has one), type `abc1 dd`. Expected: exactly
-   `abc1 dd`; vkey never changes passwords.
-8. Note whether the word is underlined while you type.
+1. Click into a text field and type `Tooi yeeu tieengs Vieetj.` and Space. Expected:
+   **Tôi yêu tiếng Việt.**
+2. Type `Hoom nay trowif ddepj quas.` Expected: **Hôm nay trời đẹp quá.**
+3. Type `Tooi dungf Google Chrome vaf Visual Studio Code.` Expected: **Tôi dùng Google Chrome
+   và Visual Studio Code.** (English words stay as typed.)
+4. Type `Gox nhaafm: tieengs`, press **Backspace** once, then Space. Expected: **Gõ nhầm: tiến**
+5. Type `Bor daaus: uss ww` and Space. Expected: **Bỏ dấu: us w** (a repeated key undoes it).
+6. Type `Ddi hocj`, click somewhere else in the text, then type `a`. Expected: **Đi học** is
+   untouched and **a** appears where you clicked.
+7. In a password field in the app (if it has one), type `matkhau1`. Expected: exactly
+   `matkhau1`; vkey never changes passwords.
+8. Note whether words are underlined while you type, and what ⌘Z does after a sentence.
+
+The same sentences run automatically on every change, in TextEdit and Terminal on a Mac
+(`tests/e2e/macos/drive.swift` in CI).
 
 Then send the result and the matching lines from the log:
 

@@ -85,7 +85,6 @@ jobs:
         run: cargo run --release --locked -p vkey-engine --example bench -- --max-p99-us 50
       - run: sh scripts/bundle-macos.sh
       - name: End to end in real apps (TextEdit, Terminal)
-        continue-on-error: true
         timeout-minutes: 15
         run: |
           mkdir -p "$HOME/Library/Input Methods"

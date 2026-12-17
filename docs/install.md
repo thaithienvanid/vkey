@@ -29,11 +29,15 @@ opens without the warning:
 xattr -dr com.apple.quarantine /Applications/vkey.app
 ```
 
-vkey installs its input source, adds **vkey – Vietnamese** and **vkey – English** to your
-input sources and selects Vietnamese; the menu bar shows a **V** after a few seconds. If
-it doesn't, the window asks you to add it once yourself: click **Open Input Sources**, then
-**+**, search `vkey`, choose **vkey – Vietnamese** and click **Add**. The window turns green
-by itself. It also lets you
+vkey installs its input source and asks macOS to turn it on. macOS asks you once, in
+System Settings: **“Allow “vkey” to enable “vkey”?”** Click **Allow**. The window turns
+green, vkey – Vietnamese is selected and the menu bar shows a **V**; no log-out needed.
+If no dialog appears, click **Open Input Sources**, then **+**, search `vkey`, choose
+**vkey – Vietnamese** and click **Add**.
+
+**Tip:** macOS's own spelling correction can change Vietnamese words after you type a space
+(for example *đi* into *dì*). Turn it off in System Settings → Keyboard → Text Input →
+**Edit…** → **Correct spelling automatically**. It also lets you
 choose **Telex or VNI** and **try it** in a test box. The window is in Vietnamese when your Mac
 is, and you can change the language under **About**.
 
@@ -73,11 +77,12 @@ Open Notes or TextEdit and type `tieengs vieetj` followed by a space: you get **
 Letters go straight into the text with no underline, in every app. A text field that
 can't take corrections in place shows the word underlined until you finish it.
 
-**An app types wrong (often a terminal)?** In vkey → **Apps**, click **Add app…** and pick
-it. It starts in **Classic mode**: vkey fixes each word by sending Backspace and the new
-letters, which works in any app. The first time you type in it, macOS asks to allow vkey
-under **System Settings → Privacy & Security → Accessibility**: turn vkey on there. Until
-you do, that app shows the underline instead.
+**Terminals and other apps that can't correct in place** are found by vkey on its own, field
+by field: it switches them to **Classic mode**, fixing each word by sending Backspace and the
+new letters, which works in any app. Classic mode needs your permission once: when macOS
+asks, allow vkey (under Privacy & Security → Accessibility, or Device Control and Data
+Access on newer macOS). Until then, those fields show the underline instead. To force
+classic mode for an app, add it under vkey → **Apps**.
 
 vkey is not signed with an Apple Developer ID yet, so after each **update** macOS may
 treat it as a new app: if classic mode stops working, remove vkey from the Accessibility

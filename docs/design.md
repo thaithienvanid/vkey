@@ -169,11 +169,17 @@ Three strategies:
 
 The rules, in order:
 
-1. **Configured per app.** One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app; there is no built-in list. The user can set any app apart (`[apps]`) with the same switch, plus **Classic mode** (`classic`, only without underline). An app added in the settings starts in classic mode, because an app is added when typing in it looks wrong.
-2. **Decided per word.** At the first key of a word in a direct app, vkey asks the field for the character before the caret. A field that cannot answer gets marked text for that word, before anything is typed, so no word is split between the strategies. Nothing is remembered app-wide: one field that cannot report its text never changes the rest of the app.
-3. **Never rewrite what cannot be verified.** Before every edit mid-word, the text before the caret must be exactly the word vkey typed. On any mismatch vkey lets the word go and the key starts a new word; it never asks the app to convert or replace text it has not verified.
-4. **Learn per field.** If verification fails while the caret is still where vkey's last edit left it, the user did not move it: the field reports text other than what it shows (some terminals). That field is underlined from the next word until focus moves.
+1. **Configured per app.** One switch, **Type without underline** (`no-underline`, on by default), applies to every app; there is no built-in list. The user can set any app apart (`[apps]`) with the same switch, plus **Classic mode** (`classic`, only without underline).
+2. **Learned per field, never per app.** Each focused field is *unknown*, *reliable* (reports the text it shows) or *unreliable* (reports something else, as some terminals do), and is forgotten when focus moves.
+   - Reliable: corrected in place, no underline.
+   - Unreliable: classic mode, or the underline without the Accessibility permission.
+   - Unknown, with the permission: in place; right after the first letter vkey reads it back, and a field that misreports goes on in classic mode with nothing lost (Backspace can fix what is on screen).
+   - Unknown, without the permission: the first word is underlined while vkey checks the field, so a word is never split between strategies.
+3. **Never rewrite what cannot be verified.** In place, before every edit mid-word, the text before the caret must be exactly what vkey typed. If the caret is where vkey's last edit left it, the field misreports (rule 2); otherwise the user moved and the key starts a new word.
+4. **Backspace of the last letter is the app's own Backspace**, passed through: some apps ignore a replacement with no text.
 5. **Password fields** are left to macOS, which switches them to an ASCII input source itself. vkey has no system-wide secure-input check: that flag can be held by any app and would stop vkey everywhere.
+
+macOS's own automatic spelling correction can rewrite a Vietnamese word after the space (`đi` → `dì` in TextEdit); it is not part of vkey, and the install guide suggests turning it off.
 
 ### Vietnamese/English toggle
 
@@ -249,7 +255,7 @@ The app opens on **Get started** until the input source is installed and turned 
 
 ### Backend commands
 
-`get_config`, `set_config` (validated, atomic write), `list_apps` (installed apps with their Finder names, plus apps from `state.toml` and per-app settings), `set_title`, `ime_status`, `install_ime`, `open_input_sources`, `open_config_folder`. `convert_text` and `check_update` come with M4 and M5. The webview gets only `core:default` plus these commands, and a strict CSP. On macOS, `ime_status` asks Text Input Sources directly (shared `vkey-macos-tis` crate) and reads the build version from the input source's Info.plist; it never starts the input source binary, because macOS treats that copy quitting as vkey quitting and switches to ABC. `install_ime` copies the input source, then turns it on from the app process itself: registers it if macOS has not listed it, enables every input mode that is off, and selects Vietnamese. macOS can list a new input source a moment late, so the app retries (`turn_on_ime`). On recent macOS, `TISEnableInputSource` answers success for a third-party input method but saves nothing, and `kTISPropertyInputSourceIsEnabled` then reports it on while it is not. So the input menu's real source, the saved list `AppleEnabledInputSources` in `com.apple.HIToolbox`, is what vkey reads and writes: the app adds both vkey modes to it the way System Settings does, restarts the input menu and switcher once so they read it again, and selects Vietnamese. If that does not take, the welcome screen asks the user to add vkey in Input Sources once, and keeps checking (about 2 minutes). `--unregister` removes vkey's entries from the same list. A half-enabled install is repaired on launch. An update swaps the files and re-selects vkey if it was selected.
+`get_config`, `set_config` (validated, atomic write), `list_apps` (installed apps with their Finder names, plus apps from `state.toml` and per-app settings), `set_title`, `ime_status`, `install_ime`, `open_input_sources`, `open_config_folder`. `convert_text` and `check_update` come with M4 and M5. The webview gets only `core:default` plus these commands, and a strict CSP. On macOS, `ime_status` asks Text Input Sources directly (shared `vkey-macos-tis` crate) and reads the build version from the input source's Info.plist; it never starts the input source binary, because macOS treats that copy quitting as vkey quitting and switches to ABC. `install_ime` copies the input source, then turns it on from the app process itself: registers it if macOS has not listed it, enables every input mode that is off, and selects Vietnamese. macOS can list a new input source a moment late, so the app retries (`turn_on_ime`). macOS holds a third-party input method until the user approves it: `TISEnableInputSource` answers success, marks the modes on, and shows a dialog in System Settings, “Allow “vkey” to enable “vkey”?”. Until the user clicks Allow, the input method itself (the parent of its modes) stays off and selecting a mode fails with `paramErr`, so “on” is judged by the parent. The app asks once per run (never stacking dialogs), the welcome screen tells the user to click Allow, and the app checks every 2 seconds (about 2 minutes) and selects Vietnamese as soon as it is on. vkey never writes macOS's saved input-source list (`AppleEnabledInputSources`) itself: the input switcher keeps its own copy and overwrites the file, and never restarts macOS's input helpers. A half-enabled install is repaired on launch. An update swaps the files and re-selects vkey if it was selected.
 
 ## UX targets
 
@@ -394,7 +400,7 @@ As of this document's date. "PR" means in review, not yet on `main`.
 | Engine: Telex, Simple Telex, VNI, free placement, validation, tone styles, Backspace/Esc, undo by repeat, buffer cap | Built |
 | Engine tests: golden, corpus round trip, property tests, latency gate | Built |
 | macOS: IMK input source, V/E modes and icons, tap ⌃⇧, per-app mode memory, reload on focus | Built (PR) |
-| macOS: direct replace (no underline) in every app by default, per-word and per-field fallback, per-app override | Built (PR), needs the compatibility matrix on real Macs ([checklist](compatibility.md)) |
+| macOS: no underline in every app by default; per-field learning (in place, classic mode, or underline); per-app override; end-to-end test in TextEdit and Terminal on CI | Built (PR), needs the compatibility matrix on real Macs ([checklist](compatibility.md)) |
 | macOS: `--register`, `--status`, diagnostic log | Built (PR) |
 | Settings app (Tauri + Leptos): welcome, Typing, Apps (app picker), About, Try-it box; DMG with the input source inside | Built (PR) |
 | Settings app: English and Vietnamese UI, automatic first-run install, accessibility | Built (PR) |
