@@ -92,6 +92,8 @@ struct Ctx {
     page: RwSignal<Page>,
     /// An install or update of the input source is running.
     installing: RwSignal<bool>,
+    /// A `watch_until_on` loop is running.
+    watching: RwSignal<bool>,
     lang: Signal<Lang>,
 }
 
@@ -132,11 +134,19 @@ impl Ctx {
     /// newly registered input source. Each try also turns on any mode macOS
     /// left off.
     fn watch_until_on(self, tries: u32) {
-        if tries == 0
-            || self
-                .status
-                .with_untracked(|s| s.as_ref().is_some_and(|s| s.enabled))
-        {
+        if self.watching.get_untracked() {
+            return;
+        }
+        self.watching.set(true);
+        self.watch_step(tries);
+    }
+
+    fn watch_step(self, tries: u32) {
+        let on = self
+            .status
+            .with_untracked(|s| s.as_ref().is_some_and(|s| s.enabled));
+        if tries == 0 || on {
+            self.watching.set(false);
             return;
         }
         set_timeout(
@@ -145,10 +155,10 @@ impl Ctx {
                     if let Ok(s) = api::turn_on_ime().await {
                         self.status.set(Some(s));
                     }
-                    self.watch_until_on(tries - 1);
+                    self.watch_step(tries - 1);
                 });
             },
-            Duration::from_millis(1500),
+            Duration::from_millis(2000),
         );
     }
 
@@ -162,7 +172,7 @@ impl Ctx {
                 Ok(s) => {
                     self.error.set(None);
                     self.status.set(Some(s));
-                    self.watch_until_on(10);
+                    self.watch_until_on(60);
                 }
                 Err(e) => {
                     let t = tr(self.lang.get_untracked());
@@ -206,6 +216,7 @@ fn App() -> impl IntoView {
         error: RwSignal::new(None),
         page: RwSignal::new(Page::restore()),
         installing: RwSignal::new(false),
+        watching: RwSignal::new(false),
         lang,
     };
     provide_context(cx);
@@ -244,7 +255,7 @@ fn App() -> impl IntoView {
             if install {
                 cx.install();
             } else if repair {
-                cx.watch_until_on(10);
+                cx.watch_until_on(60);
             }
         }
         if let Ok(apps) = api::list_apps().await {
@@ -471,6 +482,8 @@ fn Welcome() -> impl IntoView {
                 cx.error.set(Some(e));
             }
         });
+        // Turns green as soon as the user has added vkey.
+        cx.watch_until_on(60);
     };
 
     view! {

@@ -29,10 +29,11 @@ opens without the warning:
 xattr -dr com.apple.quarantine /Applications/vkey.app
 ```
 
-vkey installs its input source, turns it on and switches to it by itself; the menu bar
-shows a **V**. The window then lets you choose **Telex or VNI** and **try it** in a test box.
-If macOS does not list vkey straight away, the window shows how to add it in Input Sources
-(log out and back in once if it is still missing). The window is in Vietnamese when your Mac
+vkey installs its input source and asks macOS to turn it on. Recent macOS versions
+require you to add a new input method yourself, once: if so, the window says so. Click
+**Open Input Sources**, then **+**, search `vkey`, choose **vkey – Vietnamese** and click
+**Add**. The window turns green by itself and the menu bar shows a **V**. It also lets you
+choose **Telex or VNI** and **try it** in a test box. The window is in Vietnamese when your Mac
 is, and you can change the language under **About**.
 
 ## 3. Switch to vkey
@@ -44,8 +45,8 @@ choose **vkey – Vietnamese**. The icon becomes a **V** in a box.
 then turn on **Show Input menu in menu bar**.
 
 **vkey not in the input menu?** In that same Input Sources window, click **+**, type
-`vkey` in the search box, select it and click **Add**. If it is not listed, log out and
-back in once, then try again.
+`vkey` in the search box, select **vkey – Vietnamese** and click **Add**. If vkey is not
+listed at all, open the vkey app once (it installs vkey), then try again.
 
 ## 4. Type
 

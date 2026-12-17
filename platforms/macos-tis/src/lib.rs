@@ -124,6 +124,35 @@ pub fn turn_on(path: &str, bundle_id: &str, select_id: &str, select_now: bool) -
     on
 }
 
+/// For `--diagnose`: tries to turn on and select each of `bundle_id`'s
+/// input sources one at a time, reporting what macOS answered.
+pub fn diagnose(bundle_id: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    for s in sources(unsafe { kTISPropertyBundleID }, bundle_id, true) {
+        let src = Retained::as_ptr(&s) as CFRef;
+        let id = unsafe {
+            (TISGetInputSourceProperty(src, kTISPropertyInputSourceID) as *const NSString)
+                .as_ref()
+                .map(|s| s.to_string())
+                .unwrap_or_default()
+        };
+        let enabled = || flag(src, unsafe { kTISPropertyInputSourceIsEnabled });
+        let before = enabled();
+        let code = unsafe { TISEnableInputSource(src) };
+        let after = enabled();
+        let selectable = flag(src, unsafe { kTISPropertyInputSourceIsSelectCapable });
+        let select = if selectable {
+            unsafe { TISSelectInputSource(src) }.to_string()
+        } else {
+            "-".into()
+        };
+        out.push(format!(
+            "{id}: enabled before={before} enable()={code} enabled after={after} select()={select}"
+        ));
+    }
+    out
+}
+
 fn flag(src: CFRef, key: CFRef) -> bool {
     // CFBoolean is toll-free bridged with NSNumber.
     unsafe {

@@ -23,6 +23,12 @@ pub fn main() {
         print_status(&bundle, &bundle_id);
         return;
     }
+    if std::env::args().any(|a| a == "--diagnose") {
+        for line in tis::diagnose(&bundle_id) {
+            println!("{line}");
+        }
+        return;
+    }
     if std::env::args().any(|a| a == "--unregister") {
         tis::unregister(&bundle_id);
         println!("vkey is turned off. You can now delete it.");
