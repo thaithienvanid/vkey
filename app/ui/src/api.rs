@@ -59,6 +59,10 @@ pub async fn install_ime() -> Result<ImeStatus, String> {
     call("install_ime", NoArgs {}).await
 }
 
+pub async fn turn_on_ime() -> Result<ImeStatus, String> {
+    call("turn_on_ime", NoArgs {}).await
+}
+
 pub async fn open_input_sources() -> Result<(), String> {
     call("open_input_sources", NoArgs {}).await
 }

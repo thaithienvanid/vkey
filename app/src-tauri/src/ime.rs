@@ -120,22 +120,29 @@ mod mac {
             .args(["-dr", "com.apple.quarantine"])
             .arg(&dest)
             .status();
-        // Registering and selecting happen here, in this long-lived app, never
+        // Turning on and selecting happen here, in this long-lived app, never
         // in a copy of the input source: macOS treats that copy quitting as
-        // vkey quitting and drops it.
-        let mode = format!("{IME_ID}.vi");
-        if !already_on {
-            let path = dest
-                .to_str()
-                .ok_or("The install path is not valid UTF-8.")?;
-            return vkey_macos_tis::register_path(path, IME_ID, &mode);
-        }
-        // Stopping the old copy dropped the user to ABC: select vkey again,
-        // which also starts the new copy.
-        if was_selected {
-            vkey_macos_tis::select(&mode);
-        }
+        // vkey quitting and drops what it just turned on. macOS may list a
+        // new input source only a moment later; the app then calls
+        // `turn_on` again until it is on. Stopping the old copy above
+        // dropped the user to ABC, so select vkey again if it was selected.
+        turn_on_at(&dest, !already_on || was_selected);
         Ok(())
+    }
+
+    fn turn_on_at(dest: &Path, select: bool) -> bool {
+        let Some(path) = dest.to_str() else {
+            return false;
+        };
+        vkey_macos_tis::turn_on(path, IME_ID, &format!("{IME_ID}.vi"), select)
+    }
+
+    /// Turns on any vkey input mode that is off (registering vkey first if
+    /// macOS has not listed it), selecting Vietnamese if anything changed.
+    pub fn turn_on() {
+        if let Some(dest) = installed().filter(|p| p.exists()) {
+            turn_on_at(&dest, false);
+        }
     }
 
     pub fn open_input_sources() -> Result<(), String> {
@@ -144,7 +151,7 @@ mod mac {
 }
 
 #[cfg(target_os = "macos")]
-pub use mac::{install, open_input_sources, status};
+pub use mac::{install, open_input_sources, status, turn_on};
 
 #[cfg(not(target_os = "macos"))]
 pub fn status(_app: &tauri::AppHandle) -> ImeStatus {
@@ -155,6 +162,9 @@ pub fn status(_app: &tauri::AppHandle) -> ImeStatus {
 pub fn install(_app: &tauri::AppHandle) -> Result<(), String> {
     Err("vkey's input source is available on macOS first; Linux and Windows are coming.".into())
 }
+
+#[cfg(not(target_os = "macos"))]
+pub fn turn_on() {}
 
 #[cfg(not(target_os = "macos"))]
 pub fn open_input_sources() -> Result<(), String> {

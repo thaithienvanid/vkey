@@ -128,8 +128,9 @@ impl Ctx {
         });
     }
 
-    /// Checks the status a few more times: macOS can take a moment to list
-    /// and enable a newly registered input source.
+    /// Turns vkey on, retrying for a while: macOS can take a moment to list a
+    /// newly registered input source. Each try also turns on any mode macOS
+    /// left off.
     fn watch_until_on(self, tries: u32) {
         if tries == 0
             || self
@@ -141,7 +142,7 @@ impl Ctx {
         set_timeout(
             move || {
                 spawn_local(async move {
-                    if let Ok(s) = api::ime_status().await {
+                    if let Ok(s) = api::turn_on_ime().await {
                         self.status.set(Some(s));
                     }
                     self.watch_until_on(tries - 1);
@@ -161,7 +162,7 @@ impl Ctx {
                 Ok(s) => {
                     self.error.set(None);
                     self.status.set(Some(s));
-                    self.watch_until_on(8);
+                    self.watch_until_on(10);
                 }
                 Err(e) => {
                     let t = tr(self.lang.get_untracked());
@@ -237,9 +238,13 @@ fn App() -> impl IntoView {
             // Opening the app means "set me up": install the input source, or
             // update it when this app carries a newer one.
             let install = s.supported && (!s.installed || s.update_available());
+            // Installed but (partly) off: turn it on without reinstalling.
+            let repair = s.supported && s.installed && !install && !s.enabled;
             cx.status.set(Some(s));
             if install {
                 cx.install();
+            } else if repair {
+                cx.watch_until_on(10);
             }
         }
         if let Ok(apps) = api::list_apps().await {
@@ -505,7 +510,7 @@ fn Welcome() -> impl IntoView {
                             <p>{move || cx.t().step_on_manual}</p>
                             <div class="actions">
                                 <button class="au-btn" on:click=open_sources>{move || cx.t().open_input_sources}</button>
-                                <button class="au-btn au-btn--ghost" on:click=move |_| cx.refresh_status()>
+                                <button class="au-btn au-btn--ghost" on:click=move |_| cx.watch_until_on(1)>
                                     {move || cx.t().check_again}
                                 </button>
                             </div>

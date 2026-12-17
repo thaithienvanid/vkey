@@ -38,6 +38,7 @@ window.__TAURI__ = { core: { invoke: async (cmd, args) => {
     case "get_config": return s.config;
     case "set_config": s.config = args.config; return null;
     case "ime_status": return s.status;
+    case "turn_on_ime": return s.status;
     case "install_ime": s.status = {supported:true, installed:true, version:"0.1.0", "bundled-version":"0.1.0", enabled:true, selected:true}; return s.status;
     case "list_apps": return s.apps;
     case "set_title": document.__title = args.title; return null;

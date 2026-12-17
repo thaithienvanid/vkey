@@ -50,6 +50,13 @@ fn install_ime(app: tauri::AppHandle) -> Result<ImeStatus, String> {
     Ok(ime::status(&app))
 }
 
+/// Turns on whatever part of vkey macOS has left off, then reports status.
+#[tauri::command]
+fn turn_on_ime(app: tauri::AppHandle) -> ImeStatus {
+    ime::turn_on();
+    ime::status(&app)
+}
+
 #[tauri::command]
 fn open_input_sources() -> Result<(), String> {
     ime::open_input_sources()
@@ -86,6 +93,7 @@ fn main() {
             set_title,
             ime_status,
             install_ime,
+            turn_on_ime,
             open_input_sources,
             open_config_folder,
         ])

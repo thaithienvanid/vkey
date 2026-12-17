@@ -77,35 +77,60 @@ pub fn select(id: &str) -> bool {
     }
 }
 
-/// Registers the bundle at `url`, enables all its input modes and selects `select_id`.
-pub fn register(url: &NSURL, bundle_id: &str, select_id: &str) -> Result<(), String> {
-    // Registering an already registered source can report an error; what
-    // matters is whether macOS lists it afterwards.
-    let status = unsafe { TISRegisterInputSource(url as *const NSURL as CFRef) };
-    let found = sources(unsafe { kTISPropertyBundleID }, bundle_id, true);
-    if found.is_empty() {
-        return Err(if status != 0 {
-            format!("macOS refused to register the input source (error {status}).")
-        } else {
-            "vkey is installed, but macOS has not listed it yet. Log out and back in, then add it in \
-             System Settings → Keyboard → Input Sources."
-                .into()
-        });
+/// [`turn_on`] once, for `--register` in scripts: an error if macOS has not
+/// listed the input source yet.
+pub fn register(path: &str, bundle_id: &str, select_id: &str) -> Result<(), String> {
+    if turn_on(path, bundle_id, select_id, true) {
+        Ok(())
+    } else {
+        Err(
+            "vkey is installed, but macOS has not turned it on yet. Open the vkey app, or add it \
+             in System Settings → Keyboard → Input Sources."
+                .into(),
+        )
     }
-    for s in &found {
-        unsafe { TISEnableInputSource(Retained::as_ptr(s) as CFRef) };
-    }
-    select(select_id);
-    Ok(())
 }
 
-/// [`register`] for the bundle at `path`. Call it from a long-lived process
-/// such as the vkey app, not from a copy of the input source that exits
-/// right after: macOS treats that copy quitting as the input source quitting
-/// and can drop the selection.
-pub fn register_path(path: &str, bundle_id: &str, select_id: &str) -> Result<(), String> {
-    let url = NSURL::fileURLWithPath(&NSString::from_str(path));
-    register(&url, bundle_id, select_id)
+/// Makes sure the bundle at `path` is registered and every one of its input
+/// modes is turned on, then selects `select_id` if this call turned anything
+/// on (or `select` is set). Returns whether `select_id` is on afterwards.
+///
+/// Safe to call repeatedly: macOS lists a newly registered input source a
+/// moment after registration, so the app calls this until it reports true.
+/// Call it from a long-lived process such as the vkey app, never from a copy
+/// of the input source that exits right after: macOS treats that copy
+/// quitting as the input source quitting and drops what it just turned on.
+pub fn turn_on(path: &str, bundle_id: &str, select_id: &str, select_now: bool) -> bool {
+    let mut found = sources(unsafe { kTISPropertyBundleID }, bundle_id, true);
+    if found.is_empty() {
+        let url = NSURL::fileURLWithPath(&NSString::from_str(path));
+        unsafe { TISRegisterInputSource(Retained::as_ptr(&url) as CFRef) };
+        found = sources(unsafe { kTISPropertyBundleID }, bundle_id, true);
+    }
+    let mut changed = false;
+    for s in &found {
+        let src = Retained::as_ptr(s) as CFRef;
+        if !flag(src, unsafe { kTISPropertyInputSourceIsEnabled }) {
+            unsafe { TISEnableInputSource(src) };
+            changed = true;
+        }
+    }
+    let on = status(bundle_id)
+        .iter()
+        .any(|s| s.id == select_id && s.enabled);
+    if on && (changed || select_now) {
+        select(select_id);
+    }
+    on
+}
+
+fn flag(src: CFRef, key: CFRef) -> bool {
+    // CFBoolean is toll-free bridged with NSNumber.
+    unsafe {
+        (TISGetInputSourceProperty(src, key) as *const NSNumber)
+            .as_ref()
+            .is_some_and(|n| n.boolValue())
+    }
 }
 
 /// Turns off all of `bundle_id`'s input sources, so deleting the bundle
@@ -130,12 +155,7 @@ pub fn status(bundle_id: &str) -> Vec<SourceStatus> {
         .iter()
         .map(|s| {
             let src = Retained::as_ptr(s) as CFRef;
-            let flag = |key: CFRef| unsafe {
-                // CFBoolean is toll-free bridged with NSNumber.
-                (TISGetInputSourceProperty(src, key) as *const NSNumber)
-                    .as_ref()
-                    .is_some_and(|n| n.boolValue())
-            };
+            let flag = |key: CFRef| flag(src, key);
             let id = unsafe {
                 (TISGetInputSourceProperty(src, kTISPropertyInputSourceID) as *const NSString)
                     .as_ref()
