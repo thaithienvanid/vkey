@@ -77,18 +77,28 @@ func type(_ text: String) {
 
 // MARK: apps
 
-@discardableResult
-func osa(_ script: String) -> String {
+func run(_ path: String, _ args: [String]) -> Int32 {
     let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-    p.arguments = ["-e", script]
-    let out = Pipe()
-    p.standardOutput = out
-    p.standardError = out
+    p.executableURL = URL(fileURLWithPath: path)
+    p.arguments = args
     try? p.run()
     p.waitUntilExit()
-    let data = out.fileHandleForReading.readDataToEndOfFile()
-    return String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    return p.terminationStatus
+}
+
+/// The focused text element, through Accessibility.
+func focused() -> AXUIElement? {
+    let system = AXUIElementCreateSystemWide()
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &value) == .success
+    else { return nil }
+    return (value as! AXUIElement)
+}
+
+func text(of e: AXUIElement) -> String? {
+    var value: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(e, kAXValueAttribute as CFString, &value) == .success else { return nil }
+    return value as? String
 }
 
 /// The cases: what is typed, and what must arrive.
@@ -116,53 +126,59 @@ func check(_ app: String, _ got: String, _ want: String) {
     }
 }
 
+func ensureVkey() {
+    if !currentID().hasPrefix(bundleID) { _ = selectVkey(); usleep(300_000) }
+}
+
 func textEdit() {
-    osa("tell application \"TextEdit\" to activate")
-    osa("tell application \"TextEdit\" to make new document")
-    sleep(2)
+    let doc = NSTemporaryDirectory() + "vkey-e2e.txt"
+    FileManager.default.createFile(atPath: doc, contents: Data())
+    _ = run("/usr/bin/open", ["-a", "TextEdit", doc])
+    sleep(3)
     for (input, want) in cases {
-        osa("tell application \"TextEdit\" to set text of document 1 to \"\"")
-        osa("tell application \"TextEdit\" to activate")
-        usleep(500_000)
-        if !selectVkey() { log("could not select vkey"); exit(2) }
-        usleep(300_000)
+        guard let field = focused() else { log("TextEdit: no focused field"); failures += 1; return }
+        AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, "" as CFString)
+        usleep(200_000)
+        ensureVkey()
         type(input)
-        let got = osa("tell application \"TextEdit\" to get text of document 1")
-        check("TextEdit", got, want.trimmingCharacters(in: .whitespacesAndNewlines))
+        check("TextEdit", text(of: field) ?? "<unreadable>", want)
     }
-    osa("tell application \"TextEdit\" to close every document saving no")
+    _ = run("/usr/bin/pkill", ["-x", "TextEdit"])
 }
 
 func terminal() {
-    let out = NSTemporaryDirectory() + "vkey-e2e.txt"
+    let out = NSTemporaryDirectory() + "vkey-e2e-term.txt"
+    let script = NSTemporaryDirectory() + "vkey-e2e.command"
     for (input, want) in cases {
         try? FileManager.default.removeItem(atPath: out)
-        osa("tell application \"Terminal\" to do script \"stty -echoctl; cat > \(out)\"")
-        osa("tell application \"Terminal\" to activate")
-        sleep(2)
-        if !selectVkey() { log("could not select vkey"); exit(2) }
-        usleep(300_000)
+        try? "#!/bin/sh\ncat > \(out)\n".write(toFile: script, atomically: true, encoding: .utf8)
+        _ = run("/bin/chmod", ["+x", script])
+        _ = run("/usr/bin/open", ["-a", "Terminal", script])
+        sleep(3)
+        ensureVkey()
         type(input)
         press(36) // Return: cat writes the line
         press(2, control: true) // Control-D: end of input
         usleep(800_000)
         let got = (try? String(contentsOfFile: out, encoding: .utf8)) ?? "<no file>"
-        check("Terminal", got.trimmingCharacters(in: .whitespacesAndNewlines),
-              want.trimmingCharacters(in: .whitespacesAndNewlines))
-        osa("tell application \"Terminal\" to close front window saving no")
+        check("Terminal", got.trimmingCharacters(in: .newlines), want)
     }
+    _ = run("/usr/bin/pkill", ["-x", "Terminal"])
 }
 
 // MARK: main
 
 log("accessibility trusted (driver): \(AXIsProcessTrusted())")
-TISRegisterInputSource(URL(fileURLWithPath: imePath) as CFURL)
-sleep(2)
+// The product's own install path: registers vkey and adds both modes to
+// macOS's saved list of input sources.
+log("vkey --register exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
+sleep(3)
 for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
     let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
     log("registered: \(id)")
 }
 log("selected vkey: \(selectVkey()) current=\(currentID())")
+if !currentID().hasPrefix(bundleID) { log("vkey could not be selected"); exit(2) }
 
 textEdit()
 terminal()
