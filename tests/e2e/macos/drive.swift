@@ -33,10 +33,23 @@ func currentID() -> String {
 
 func selectVkey() -> Bool {
     for s in sources([kTISPropertyInputSourceID: "\(bundleID).vi" as CFString]) {
-        TISEnableInputSource(s)
-        if TISSelectInputSource(s) == noErr { return true }
+        let enable = TISEnableInputSource(s)
+        let select = TISSelectInputSource(s)
+        if select != noErr { log("select: enable=\(enable) select=\(select)") }
+        if select == noErr { return true }
     }
     return false
+}
+
+func describe() {
+    for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
+        let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
+        let enabled = prop(s, kTISPropertyInputSourceIsEnabled) as? Bool ?? false
+        let selectable = prop(s, kTISPropertyInputSourceIsSelectCapable) as? Bool ?? false
+        let category = prop(s, kTISPropertyInputSourceCategory) as? String ?? "?"
+        let type = prop(s, kTISPropertyInputSourceType) as? String ?? "?"
+        log("source \(id): enabled=\(enabled) selectable=\(selectable) category=\(category) type=\(type)")
+    }
 }
 
 // MARK: keys
@@ -177,8 +190,22 @@ for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
     let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
     log("registered: \(id)")
 }
-log("selected vkey: \(selectVkey()) current=\(currentID())")
-if !currentID().hasPrefix(bundleID) { log("vkey could not be selected"); exit(2) }
+describe()
+_ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
+_ = run(imePath + "/Contents/MacOS/vkey", ["--diagnose"])
+var selected = false
+for attempt in 1...10 {
+    selected = selectVkey()
+    log("select attempt \(attempt): \(selected) current=\(currentID())")
+    if selected && currentID().hasPrefix(bundleID) { break }
+    sleep(1)
+}
+if !currentID().hasPrefix(bundleID) {
+    log("vkey could not be selected")
+    _ = run("/usr/bin/log", ["show", "--last", "2m", "--style", "compact", "--predicate",
+        "eventMessage CONTAINS[c] \"vkey\" OR process == \"TextInputSwitcher\""])
+    exit(2)
+}
 
 textEdit()
 terminal()
