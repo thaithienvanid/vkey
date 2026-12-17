@@ -232,6 +232,30 @@ if !currentID().hasPrefix(bundleID) {
     state("C selected?")
 }
 
+// D: Apple's own Vietnamese input method through the same calls.
+let appleVI = "com.apple.inputmethod.VietnameseIM"
+for s in sources([kTISPropertyBundleID: appleVI as CFString]) {
+    let id = prop(s, kTISPropertyInputSourceID) as? String ?? "?"
+    log("D apple \(id): enable=\(TISEnableInputSource(s)) enabled=\(prop(s, kTISPropertyInputSourceIsEnabled) as? Bool ?? false) type=\(prop(s, kTISPropertyInputSourceType) as? String ?? "?")")
+}
+if let telex = source("com.apple.inputmethod.VietnameseSimpleTelex") {
+    log("D select apple telex: \(TISSelectInputSource(telex)) current=\(currentID())")
+}
+_ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
+_ = run("/usr/bin/codesign", ["-dv", "--verbose=2", imePath])
+
+// E: vkey's input source running (as when macOS starts it).
+if !currentID().hasPrefix(bundleID) {
+    let ime = Process()
+    ime.executableURL = URL(fileURLWithPath: imePath + "/Contents/MacOS/vkey")
+    try? ime.run()
+    sleep(3)
+    state("E running")
+    if let p = source(bundleID) { log("E enable parent: \(TISEnableInputSource(p))") }
+    if let v = source(bundleID + ".vi") { log("E select vi: \(TISSelectInputSource(v))") }
+    state("E selected?")
+}
+
 var selected = false
 for attempt in 1...3 {
     selected = selectVkey()
