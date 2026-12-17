@@ -277,12 +277,45 @@ func click(_ point: CGPoint) {
 // and check that vkey's input method turned on.
 let frame = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1024, height: 768)
 let allowPoint = CGPoint(x: 571 * frame.width / 1024, y: 439 * frame.height / 768)
-for attempt in 1...3 where !enabled(bundleID) {
-    sleep(2)
-    log("clicking Allow at \(allowPoint) (attempt \(attempt))")
-    click(allowPoint)
-    sleep(2)
+/// Windows on screen as "owner|layer|x,y,w,h".
+func windows() -> Set<String> {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        as? [[String: Any]] ?? []
+    return Set(list.map { w in
+        let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
+        let n = { (k: String) in Int((b[k] as? Double) ?? 0) }
+        return "\(w[kCGWindowOwnerName as String] as? String ?? "?")|\(w[kCGWindowLayer as String] as? Int ?? 0)|\(n("X")),\(n("Y")),\(n("Width")),\(n("Height"))"
+    })
 }
+/// macOS's approval sheet: a small window over System Settings.
+func dialog(_ ws: Set<String>) -> String? {
+    ws.first { w in
+        let f = w.split(separator: "|")
+        let r = f.last?.split(separator: ",").compactMap { Int($0) } ?? []
+        return r.count == 4 && r[2] > 150 && r[2] < 420 && r[3] > 100 && r[3] < 360
+            && !f[0].contains("Dock") && !f[0].contains("Window Server")
+    }
+}
+var seen = windows()
+log("windows: \(seen.sorted())")
+var clicks = 0
+for second in 0..<45 where !enabled(bundleID) {
+    let now = windows()
+    let added = now.subtracting(seen)
+    if !added.isEmpty { log("t=\(second)s new windows: \(added.sorted())") }
+    seen = now
+    if let d = dialog(now), clicks < 3 {
+        clicks += 1
+        sleep(1)
+        shot("2-dialog-\(clicks)")
+        log("dialog \(d); clicking Allow at \(allowPoint)")
+        click(allowPoint)
+        sleep(2)
+        continue
+    }
+    sleep(1)
+}
+if clicks == 0 { log("no approval dialog seen") }
 shot("3-after-allow")
 log("parent enabled: \(enabled(bundleID))")
 
