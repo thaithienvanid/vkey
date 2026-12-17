@@ -326,6 +326,31 @@ for second in 0..<90 where !inMenuNow() {
     sleep(1)
 }
 if clicks == 0 { log("no approval dialog seen") }
+// Diagnostics while the product misses the menu: what does macOS need after
+// Allow? (Not counted as a pass; the install check below still decides.)
+if !inMenuNow() {
+    func savedNow() -> String {
+        CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
+        let list = CFPreferencesCopyAppValue("AppleEnabledInputSources" as CFString,
+                                             "com.apple.HIToolbox" as CFString) as? [[String: Any]] ?? []
+        return list.compactMap { $0["Input Mode"] as? String ?? $0["Bundle ID"] as? String }.joined(separator: ",")
+    }
+    log("diag: saved=\(savedNow()) parent=\(enabled(bundleID))")
+    _ = run("/usr/bin/defaults", ["find", "thaithienvanid"])
+    for (step, id) in [(1, bundleID + ".vi"), (2, bundleID), (3, bundleID + ".vi")] {
+        guard let s = source(id) else { continue }
+        let r = TISEnableInputSource(s)
+        sleep(4)
+        let d = dialog(windows())
+        log("diag \(step): enable \(id) -> \(r); dialog=\(d ?? "none") saved=\(savedNow()) parent=\(enabled(bundleID))")
+        if let d {
+            shot("diag-\(step)")
+            click(allowPoint(in: d))
+            sleep(4)
+            log("diag \(step): after Allow saved=\(savedNow()) parent=\(enabled(bundleID))")
+        }
+    }
+}
 shot("3-after-allow")
 log("parent enabled: \(enabled(bundleID))")
 
