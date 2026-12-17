@@ -24,6 +24,7 @@ unsafe extern "C" {
     static kTISPropertyInputSourceIsSelectCapable: CFRef;
     fn TISCreateInputSourceList(properties: CFRef, include_all_installed: u8) -> CFRef;
     fn TISSelectInputSource(source: CFRef) -> OSStatus;
+    fn TISEnableInputSource(source: CFRef) -> OSStatus;
     fn TISDisableInputSource(source: CFRef) -> OSStatus;
     fn TISRegisterInputSource(location: CFRef) -> OSStatus;
     fn TISCopyCurrentKeyboardInputSource() -> CFRef;
@@ -99,39 +100,45 @@ pub fn register(
     )
 }
 
-/// Registers the bundle at `path`, adds its input modes (`modes`) to the
-/// user's input sources, and selects `select_id`. Returns whether
-/// `select_id` is in the user's input sources.
+/// Registers the bundle at `path`, adds it and its input modes (`modes`)
+/// to the user's input sources, and selects `select_id`. Returns whether
+/// vkey is in the user's input sources and turned on.
 ///
-/// The input menu is built from macOS's saved list (`AppleEnabledInputSources`
-/// in `com.apple.HIToolbox`), read again when the input helpers restart. On
-/// recent macOS, `TISEnableInputSource` answers success for a third-party
-/// input method but saves nothing (and `kTISPropertyInputSourceIsEnabled`
-/// then reports it on while it is not), so vkey writes its entries into that
-/// list the way System Settings does, and restarts the helpers once so they
-/// pick it up. Safe to call repeatedly, and only from a long-lived process
-/// such as the vkey app.
+/// Two places must agree. The input menu survives restarts and log-outs
+/// through macOS's saved list (`AppleEnabledInputSources` in
+/// `com.apple.HIToolbox`); on recent macOS, `TISEnableInputSource` alone
+/// answers success for a third-party input method without saving it. The
+/// running session needs the input method itself (the parent of its modes)
+/// and its modes turned on: selecting a mode whose parent is off fails with
+/// `paramErr`. So vkey writes its entries into the saved list the way System
+/// Settings does, turns the parent and the modes on for the session, and
+/// selects. It never restarts macOS's input helpers. Safe to call
+/// repeatedly, ideally from a long-lived process such as the vkey app.
 pub fn turn_on(path: &str, bundle_id: &str, modes: &[&str], select_id: &str) -> bool {
     if sources(unsafe { kTISPropertyBundleID }, bundle_id, true).is_empty() {
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
         unsafe { TISRegisterInputSource(Retained::as_ptr(&url) as CFRef) };
     }
-    let saved = saved_modes();
-    if !modes.iter().all(|m| saved.iter().any(|s| s == m)) {
-        // One attempt per run: if macOS drops the entries again, the user
-        // is asked to add vkey instead of the helpers restarting in a loop.
-        use std::sync::atomic::{AtomicBool, Ordering};
-        static TRIED: AtomicBool = AtomicBool::new(false);
-        if !TRIED.swap(true, Ordering::Relaxed) && add_to_saved(bundle_id, modes) {
-            restart_input_helpers();
+    add_to_saved(bundle_id, modes);
+    let found = sources(unsafe { kTISPropertyBundleID }, bundle_id, true);
+    for s in &found {
+        let src = Retained::as_ptr(s) as CFRef;
+        if !flag(src, unsafe { kTISPropertyInputSourceIsEnabled }) {
+            unsafe { TISEnableInputSource(src) };
         }
-        return false; // checked again on the next call, once the helpers are back
     }
-    let selected = current_id().is_some_and(|id| id.starts_with(bundle_id));
-    if !selected {
+    let saved = saved_modes();
+    let on = !found.is_empty()
+        && modes.iter().all(|m| saved.iter().any(|s| s == m))
+        && found.iter().all(|s| {
+            flag(Retained::as_ptr(s) as CFRef, unsafe {
+                kTISPropertyInputSourceIsEnabled
+            })
+        });
+    if on && !current_id().is_some_and(|id| id.starts_with(bundle_id)) {
         select(select_id);
     }
-    true
+    on
 }
 
 /// The saved list of input sources, as plist entries.
@@ -239,15 +246,6 @@ fn remove_from_saved(bundle_id: &str) -> bool {
     kept.len() != entries.len() && write_saved(&kept)
 }
 
-/// Restarts macOS's input menu and input switcher so they read the saved
-/// list again; macOS relaunches both at once.
-pub fn restart_input_helpers() {
-    let _ = std::process::Command::new("/usr/bin/killall")
-        .args(["TextInputMenuAgent", "TextInputSwitcher"])
-        .stderr(std::process::Stdio::null())
-        .status();
-}
-
 /// For `--diagnose`: what macOS reports for each of `bundle_id`'s input
 /// sources, and whether each is in the saved list. Changes nothing.
 pub fn diagnose(bundle_id: &str) -> Vec<String> {
@@ -278,9 +276,7 @@ fn flag(src: CFRef, key: CFRef) -> bool {
 /// Turns off all of `bundle_id`'s input sources, so deleting the bundle
 /// afterwards leaves macOS with nothing stale to remember.
 pub fn unregister(bundle_id: &str) {
-    if remove_from_saved(bundle_id) {
-        restart_input_helpers();
-    }
+    remove_from_saved(bundle_id);
     for s in sources(unsafe { kTISPropertyBundleID }, bundle_id, true) {
         unsafe { TISDisableInputSource(Retained::as_ptr(&s) as CFRef) };
     }

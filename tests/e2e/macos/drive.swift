@@ -31,11 +31,12 @@ func currentID() -> String {
     return prop(s, kTISPropertyInputSourceID) as? String ?? "?"
 }
 
+/// Only selects: turning vkey on is the product's job (`vkey --register`),
+/// so the test fails if the install left anything off.
 func selectVkey() -> Bool {
     for s in sources([kTISPropertyInputSourceID: "\(bundleID).vi" as CFString]) {
-        let enable = TISEnableInputSource(s)
         let select = TISSelectInputSource(s)
-        if select != noErr { log("select: enable=\(enable) select=\(select)") }
+        if select != noErr { log("select: \(select)") }
         if select == noErr { return true }
     }
     return false
