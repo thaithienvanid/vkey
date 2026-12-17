@@ -45,12 +45,9 @@ pub struct Ivars {
     app: RefCell<Option<String>>,
     /// The app's strategy from the settings.
     configured: Cell<Strategy>,
-    /// This field does not report its text reliably (terminals): use classic
-    /// mode in it (or the underline, without permission) until focus moves.
-    /// Learned per field, never per app.
-    field_unreliable: Cell<bool>,
-    /// The read-back check after the first letter typed in this field ran.
-    field_checked: Cell<bool>,
+    /// What vkey knows about the focused field, learned per field (never per
+    /// app) and forgotten when focus moves.
+    field: Cell<Field>,
     /// The current word's strategy, decided at its first key.
     strategy: Cell<Strategy>,
     /// Keys logged since the last activation (only the first few are).
@@ -62,6 +59,18 @@ pub struct Ivars {
 /// Keys logged after each activation, for diagnosing "nothing types".
 const KEYS_TO_LOG: u32 = 20;
 
+/// Whether the focused field reports its text as it shows it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Field {
+    /// Not checked yet.
+    Unknown,
+    /// Reports what it shows: words are fixed in place (no underline).
+    Reliable,
+    /// Reports something else (some terminals): classic mode, or the
+    /// underline without permission.
+    Unreliable,
+}
+
 impl Ivars {
     fn new() -> Self {
         let cfg = shared::with(|s| s.config.engine());
@@ -70,8 +79,7 @@ impl Ivars {
             toggle: RefCell::default(),
             app: RefCell::new(None),
             configured: Cell::new(Strategy::Marked),
-            field_unreliable: Cell::new(false),
-            field_checked: Cell::new(false),
+            field: Cell::new(Field::Unknown),
             strategy: Cell::new(Strategy::Marked),
             keys_logged: Cell::new(0),
             caret_after_edit: Cell::new(None),
@@ -208,6 +216,7 @@ impl Controller {
         };
 
         self.check_direct_word(client);
+        self.check_unknown_field(client);
         if !self.ivars().engine.borrow().is_composing() {
             self.choose_word_strategy(client);
         }
@@ -221,7 +230,14 @@ impl Controller {
 
         let response = respond(strategy, outcome, key, &preview);
         let logged = self.ivars().keys_logged.get();
-        if logged < KEYS_TO_LOG {
+        if crate::log::debug() {
+            vlog!(
+                "debug key {key:?} [{strategy:?} {:?}] -> {:?} handled={}",
+                self.ivars().field.get(),
+                response.op,
+                response.handled
+            );
+        } else if logged < KEYS_TO_LOG {
             self.ivars().keys_logged.set(logged + 1);
             let op = match &response.op {
                 None => "none",
@@ -260,34 +276,36 @@ impl Controller {
         response.handled
     }
 
-    /// At the first key of a word: direct (no underline) when the app is set
-    /// to it and this field can report its text; otherwise this one word is
-    /// underlined. Decided per word, so one field that cannot report its
-    /// text never changes how the rest of the app types.
+    /// At the first key of a word, from the app's setting and what vkey
+    /// knows about the field:
+    ///
+    /// - reliable field: in place, no underline;
+    /// - unreliable field: classic mode (or the underline without permission);
+    /// - unknown field: in place if classic mode is available (a field found
+    ///   unreliable after the first letter goes on in classic mode, nothing
+    ///   lost); otherwise underlined while the field is checked, so a word is
+    ///   never split between strategies.
     fn choose_word_strategy(&self, client: &AnyObject) {
         let strategy = match self.ivars().configured.get() {
-            // The user asked for classic mode in this app.
             Strategy::Classic => self.classic_or_marked(),
             Strategy::Marked => Strategy::Marked,
-            // Without underline: in place where the field reports its text,
-            // classic mode where it does not.
-            Strategy::Direct => {
-                if self.ivars().field_unreliable.get() {
+            Strategy::Direct => match self.ivars().field.get() {
+                Field::Reliable => Strategy::Direct,
+                Field::Unreliable => self.classic_or_marked(),
+                Field::Unknown if can_report_text(client) == Some(false) => {
+                    self.set_field(Field::Unreliable, "cannot report its text");
                     self.classic_or_marked()
-                } else if can_report_text(client) == Some(false) {
-                    self.mark_field_unreliable("field cannot report its text");
-                    self.classic_or_marked()
-                } else {
-                    Strategy::Direct
                 }
-            }
+                Field::Unknown if post::trusted() => Strategy::Direct,
+                Field::Unknown => Strategy::Marked,
+            },
         };
         self.ivars().strategy.set(strategy);
         self.ivars().caret_after_edit.set(None);
     }
 
-    /// Classic mode needs permission to send keystrokes; until macOS grants
-    /// it, words are underlined rather than garbled.
+    /// Classic mode needs permission to send keystrokes (macOS asks once);
+    /// until it is granted, words are underlined rather than garbled.
     fn classic_or_marked(&self) -> Strategy {
         if post::allowed() {
             Strategy::Classic
@@ -296,18 +314,30 @@ impl Controller {
         }
     }
 
-    fn mark_field_unreliable(&self, why: &str) {
-        if !self.ivars().field_unreliable.replace(true) {
-            vlog!("field: {why}; classic mode (or underline) until focus moves");
+    fn set_field(&self, field: Field, why: &str) {
+        if self.ivars().field.replace(field) != field {
+            vlog!("field: {field:?} ({why})");
         }
     }
 
-    /// After vkey's first edit in a field, reads it back: a field that shows
-    /// one thing and reports another (some terminals) is found before any
-    /// correction can go wrong. The word goes on in classic mode, since the
-    /// letters are already on screen; without permission it starts over.
-    fn check_first_edit(&self, client: &AnyObject) {
-        if self.ivars().field_checked.get() {
+    /// The field reports text other than what vkey typed, mid-word, with the
+    /// letters already on screen: with classic mode the word goes on (Backspace
+    /// can fix what is shown); without it the word starts over.
+    fn found_unreliable(&self) {
+        self.set_field(Field::Unreliable, "reports text other than what vkey typed");
+        let next = self.classic_or_marked();
+        if next != Strategy::Classic {
+            self.ivars().engine.borrow_mut().reset();
+        }
+        self.ivars().strategy.set(next);
+    }
+
+    /// An unknown field typed in underlined (marked) or classic mode: before
+    /// the next key, the text before the caret must be the word vkey shows.
+    fn check_unknown_field(&self, client: &AnyObject) {
+        if self.ivars().field.get() != Field::Unknown
+            || self.ivars().strategy.get() == Strategy::Direct
+        {
             return;
         }
         let shown = {
@@ -317,24 +347,38 @@ impl Controller {
             }
             engine.preview().to_owned()
         };
-        self.ivars().field_checked.set(true);
         if text_before_caret(client, utf16_len(&shown)).as_deref() == Some(shown.as_str()) {
-            return;
+            self.set_field(Field::Reliable, "reports what it shows");
+        } else {
+            self.set_field(Field::Unreliable, "reports text other than what vkey typed");
         }
-        self.mark_field_unreliable("field reports text other than what vkey typed");
-        let next = self.classic_or_marked();
-        if next != Strategy::Classic {
-            self.ivars().engine.borrow_mut().reset();
-        }
-        self.ivars().strategy.set(next);
     }
 
-    /// Direct mode, mid-word: vkey edits a word only while the text before
-    /// the caret is exactly what it typed. Otherwise it never rewrites what
-    /// it cannot verify: it lets the word go and the key starts a new one.
-    /// If the caret is still where vkey's last edit left it, the user did not
-    /// move it: the field reports text other than what it shows, so it is
-    /// underlined from the next word until focus moves.
+    /// After vkey's first edit in place in an unknown field, reads it back,
+    /// so a field that misreports is found before any correction goes wrong.
+    fn check_first_edit(&self, client: &AnyObject) {
+        if self.ivars().field.get() != Field::Unknown {
+            return;
+        }
+        let shown = {
+            let engine = self.ivars().engine.borrow();
+            if !engine.is_composing() {
+                return;
+            }
+            engine.preview().to_owned()
+        };
+        if text_before_caret(client, utf16_len(&shown)).as_deref() == Some(shown.as_str()) {
+            self.set_field(Field::Reliable, "reports what it shows");
+        } else {
+            self.found_unreliable();
+        }
+    }
+
+    /// In place, mid-word: vkey edits a word only while the text before the
+    /// caret is exactly what it typed; it never rewrites what it cannot
+    /// verify. If the caret is where vkey's last edit left it, the user did
+    /// not move it: the field misreports (see `found_unreliable`). Otherwise
+    /// the user moved: the key starts a new word.
     fn check_direct_word(&self, client: &AnyObject) {
         if self.ivars().strategy.get() != Strategy::Direct {
             return;
@@ -354,14 +398,7 @@ impl Controller {
         let unmoved =
             caret.length == 0 && self.ivars().caret_after_edit.get() == Some(caret.location);
         if text.is_none() || unmoved {
-            // The user did not move the caret: the field misreports its text,
-            // and the word is still on screen as vkey typed it.
-            self.mark_field_unreliable("field reports text other than what vkey typed");
-            let next = self.classic_or_marked();
-            if next != Strategy::Classic {
-                self.ivars().engine.borrow_mut().reset();
-            }
-            self.ivars().strategy.set(next);
+            self.found_unreliable();
         } else {
             vlog!("direct: text before caret changed, starting a new word");
             self.ivars().engine.borrow_mut().reset();
@@ -384,8 +421,7 @@ impl Controller {
         });
         self.ivars().configured.set(strategy);
         self.ivars().strategy.set(strategy);
-        self.ivars().field_unreliable.set(false);
-        self.ivars().field_checked.set(false);
+        self.ivars().field.set(Field::Unknown);
         self.ivars().keys_logged.set(0);
         self.ivars().caret_after_edit.set(None);
         vlog!(

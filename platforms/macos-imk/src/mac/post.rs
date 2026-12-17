@@ -55,6 +55,11 @@ pub fn is_ours(event: &NSEvent) -> bool {
     !cg.is_null() && unsafe { CGEventGetIntegerValueField(cg, USER_DATA_FIELD) } == TAG
 }
 
+/// Whether macOS lets vkey send keystrokes, without asking.
+pub fn trusted() -> bool {
+    unsafe { AXIsProcessTrusted() != 0 }
+}
+
 /// Whether macOS lets vkey send keystrokes. The first time it does not,
 /// macOS is asked to show its Accessibility prompt (once per run).
 pub fn allowed() -> bool {

@@ -189,6 +189,8 @@ let shots = (ProcessInfo.processInfo.environment["RUNNER_TEMP"] ?? NSTemporaryDi
 try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
 func shot(_ name: String) { _ = run("/usr/sbin/screencapture", ["-x", "\(shots)/\(name).png"]); log("screenshot \(name)") }
 shot("0-start")
+// Debug logging in vkey (text of each edit) for this run only.
+FileManager.default.createFile(atPath: NSHomeDirectory() + "/Library/Logs/vkey.debug", contents: Data())
 
 log("accessibility trusted (driver): \(AXIsProcessTrusted())")
 // The product's own install path: registers vkey and adds both modes to
@@ -286,7 +288,7 @@ terminal()
 let logPath = NSHomeDirectory() + "/Library/Logs/vkey.log"
 if let text = try? String(contentsOfFile: logPath, encoding: .utf8) {
     log("--- vkey.log (last lines) ---")
-    log(text.split(separator: "\n").suffix(40).joined(separator: "\n"))
+    log(text.split(separator: "\n").filter { $0.contains("FAIL") || $0.contains("field") || $0.contains("debug") || $0.contains("activate") }.suffix(400).joined(separator: "\n"))
 }
 log(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)

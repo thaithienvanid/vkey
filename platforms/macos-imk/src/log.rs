@@ -30,6 +30,15 @@ pub fn write(line: &str) {
     }
 }
 
+/// Debug logging, with the text of each edit, only while
+/// `~/Library/Logs/vkey.debug` exists (the end-to-end tests create it).
+/// Normal use never records text.
+pub fn debug() -> bool {
+    use std::sync::OnceLock;
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| path().is_some_and(|p| p.with_file_name("vkey.debug").exists()))
+}
+
 /// Logs panics (with `panic = "abort"` the hook still runs first).
 pub fn install_panic_hook() {
     std::panic::set_hook(Box::new(|info| write(&format!("PANIC {info}"))));
