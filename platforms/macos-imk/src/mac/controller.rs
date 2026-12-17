@@ -43,12 +43,16 @@ pub struct Ivars {
     engine: RefCell<Engine>,
     toggle: RefCell<TapToggle>,
     app: RefCell<Option<String>>,
+    /// The app's strategy from the settings.
+    configured: Cell<Strategy>,
+    /// This field cannot be trusted to report its text: underline it until
+    /// focus moves. Learned per field, never per app.
+    field_marked: Cell<bool>,
+    /// The current word's strategy, decided at its first key.
     strategy: Cell<Strategy>,
     /// Keys logged since the last activation (only the first few are).
     keys_logged: Cell<u32>,
-    /// Direct mode: where the caret was after vkey's last edit. If it is
-    /// still there but the app reports different text, the app misreports
-    /// its text (rather than the user having clicked elsewhere).
+    /// Direct mode: where the caret was after vkey's last edit.
     caret_after_edit: Cell<Option<usize>>,
 }
 
@@ -62,6 +66,8 @@ impl Ivars {
             engine: RefCell::new(Engine::new(cfg)),
             toggle: RefCell::default(),
             app: RefCell::new(None),
+            configured: Cell::new(Strategy::Marked),
+            field_marked: Cell::new(false),
             strategy: Cell::new(Strategy::Marked),
             keys_logged: Cell::new(0),
             caret_after_edit: Cell::new(None),
@@ -173,8 +179,9 @@ impl Controller {
         }
         self.ivars().toggle.borrow_mut().key_down();
 
-        // English mode, or a password field: keys reach the app unchanged.
-        if shared::with(|s| s.mode) == Mode::English || tis::secure_input() {
+        // English mode: keys reach the app unchanged. (Password fields need no
+        // check here: macOS switches them to an ASCII input source itself.)
+        if shared::with(|s| s.mode) == Mode::English {
             self.commit(Some(client));
             return false;
         }
@@ -192,8 +199,10 @@ impl Controller {
             }
         };
 
-        self.probe_direct(client);
         self.check_direct_word(client);
+        if !self.ivars().engine.borrow().is_composing() {
+            self.choose_word_strategy(client);
+        }
         let strategy = self.ivars().strategy.get();
 
         let (outcome, preview) = {
@@ -236,24 +245,28 @@ impl Controller {
         response.handled
     }
 
-    /// Direct mode, before the first letter of a word: if the app cannot
-    /// report its text, switch to marked text now, before anything is typed,
-    /// so the word is not split between the two strategies.
-    fn probe_direct(&self, client: &AnyObject) {
-        if self.ivars().strategy.get() != Strategy::Direct
-            || self.ivars().engine.borrow().is_composing()
-        {
-            return;
-        }
-        if can_report_text(client) == Some(false) {
-            self.use_marked("app cannot report its text");
-        }
+    /// At the first key of a word: direct (no underline) when the app is set
+    /// to it and this field can report its text; otherwise this one word is
+    /// underlined. Decided per word, so one field that cannot report its
+    /// text never changes how the rest of the app types.
+    fn choose_word_strategy(&self, client: &AnyObject) {
+        let direct = self.ivars().configured.get() == Strategy::Direct
+            && !self.ivars().field_marked.get()
+            && can_report_text(client) != Some(false);
+        self.ivars().strategy.set(if direct {
+            Strategy::Direct
+        } else {
+            Strategy::Marked
+        });
+        self.ivars().caret_after_edit.set(None);
     }
 
-    /// Direct mode: make sure the word vkey is editing is still right before
-    /// the caret. If the user clicked elsewhere or the app changed the text,
-    /// start a new word. If the app cannot report its text at all, use marked
-    /// text in it for the rest of the session.
+    /// Direct mode, mid-word: vkey edits a word only while the text before
+    /// the caret is exactly what it typed. Otherwise it never rewrites what
+    /// it cannot verify: it lets the word go and the key starts a new one.
+    /// If the caret is still where vkey's last edit left it, the user did not
+    /// move it: the field reports text other than what it shows, so it is
+    /// underlined from the next word until focus moves.
     fn check_direct_word(&self, client: &AnyObject) {
         if self.ivars().strategy.get() != Strategy::Direct {
             return;
@@ -265,40 +278,20 @@ impl Controller {
             }
             engine.preview().to_owned()
         };
-        match text_before_caret(client, utf16_len(&shown)) {
-            Some(text) if text == shown => {}
-            Some(_) if self.caret_unmoved(client) => {
-                // The caret is where vkey left it, so the user did not click
-                // away: the app reports text other than what it shows. Keep
-                // the word and finish it as marked text, replacing what is
-                // already in the document.
-                self.use_marked("app reports text that differs from what it shows");
-                set_marked_over(client, &shown, utf16_len(&shown));
-            }
-            Some(_) => {
-                vlog!("direct: text before caret changed, starting a new word");
-                self.ivars().engine.borrow_mut().reset();
-            }
-            None => {
-                self.ivars().engine.borrow_mut().reset();
-                self.use_marked("app stopped reporting its text");
-            }
+        let text = text_before_caret(client, utf16_len(&shown));
+        if text.as_deref() == Some(shown.as_str()) {
+            return;
         }
-    }
-
-    fn caret_unmoved(&self, client: &AnyObject) -> bool {
         let caret = selected_range(client);
-        caret.length == 0 && self.ivars().caret_after_edit.get() == Some(caret.location)
-    }
-
-    /// Uses marked text in this app for the rest of the session.
-    fn use_marked(&self, why: &str) {
-        vlog!("direct: {why}, using marked text for this app");
-        self.ivars().strategy.set(Strategy::Marked);
-        let app = self.ivars().app.borrow().clone();
-        if let Some(app) = app {
-            shared::with(|s| s.direct_unsupported.insert(app));
+        let unmoved =
+            caret.length == 0 && self.ivars().caret_after_edit.get() == Some(caret.location);
+        if text.is_none() || unmoved {
+            vlog!("direct: field cannot be verified, underlining it until focus moves");
+            self.ivars().field_marked.set(true);
+        } else {
+            vlog!("direct: text before caret changed, starting a new word");
         }
+        self.ivars().engine.borrow_mut().reset();
     }
 
     fn on_activate(&self, client: Option<&AnyObject>) {
@@ -307,14 +300,7 @@ impl Controller {
 
         let (cfg, remembered, current, strategy) = shared::with(|s| {
             s.reload_if_changed();
-            let unsupported = app
-                .as_ref()
-                .is_some_and(|a| s.direct_unsupported.contains(a));
-            let strategy = if unsupported {
-                Strategy::Marked
-            } else {
-                strategy_for(app.as_deref(), &s.config)
-            };
+            let strategy = strategy_for(app.as_deref(), &s.config);
             (
                 s.config.engine(),
                 app.as_deref().and_then(|a| s.remembered_mode(a)),
@@ -322,7 +308,9 @@ impl Controller {
                 strategy,
             )
         });
+        self.ivars().configured.set(strategy);
         self.ivars().strategy.set(strategy);
+        self.ivars().field_marked.set(false);
         self.ivars().keys_logged.set(0);
         self.ivars().caret_after_edit.set(None);
         vlog!(
@@ -470,20 +458,6 @@ fn set_marked(client: &AnyObject, text: &str) {
     };
     unsafe {
         let _: () = msg_send![client, setMarkedText: &*marked, selectionRange: NSRange::new(len, 0), replacementRange: not_found()];
-    }
-}
-
-/// Turns the `len` UTF-16 units before the caret into marked text showing
-/// `text`, so a word typed directly can be finished as marked text.
-fn set_marked_over(client: &AnyObject, text: &str, len: usize) {
-    let caret = selected_range(client);
-    if caret.location == NSNotFound as usize || caret.location < len {
-        return set_marked(client, text);
-    }
-    let string = NSString::from_str(text);
-    let range = NSRange::new(caret.location - len, len);
-    unsafe {
-        let _: () = msg_send![client, setMarkedText: &*string, selectionRange: NSRange::new(utf16_len(text), 0), replacementRange: range];
     }
 }
 

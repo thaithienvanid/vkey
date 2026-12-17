@@ -29,14 +29,6 @@ unsafe extern "C" {
     fn TISRegisterInputSource(location: CFRef) -> OSStatus;
     fn TISCopyCurrentKeyboardInputSource() -> CFRef;
     fn TISGetInputSourceProperty(source: CFRef, key: CFRef) -> CFRef;
-    fn IsSecureEventInputEnabled() -> u8;
-}
-
-/// True while a password field (or Terminal's Secure Keyboard Entry) has
-/// turned on secure input. vkey must not change what is typed then: a
-/// password typed with VNI could otherwise gain tone marks.
-pub fn secure_input() -> bool {
-    unsafe { IsSecureEventInputEnabled() != 0 }
 }
 
 /// ID of the currently selected input source (or input mode).

@@ -14,9 +14,7 @@ use leptos::html;
 use leptos::leptos_dom::helpers::set_timeout;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
-use vkey_config::{
-    AppInfo, AppSettings, Config, ImeStatus, Method, Style, Toggle, UNDERLINE_APPS, UiLanguage,
-};
+use vkey_config::{AppInfo, AppSettings, Config, ImeStatus, Method, Style, Toggle, UiLanguage};
 use vkey_engine::EngineConfig;
 
 use i18n::{Lang, Tr, tr};
@@ -595,26 +593,17 @@ fn Typing() -> impl IntoView {
 
 // ---------------------------------------------------------------- Apps
 
-/// One row of the exceptions list.
+/// One row of the exceptions list: an app the user set apart.
 #[derive(Clone, PartialEq)]
 struct Exception {
     id: String,
     name: String,
-    /// Keeps the underline unless overridden (see `UNDERLINE_APPS`).
-    built_in: bool,
 }
 
 fn app_name(apps: &[AppInfo], id: &str) -> String {
     apps.iter()
         .find(|a| a.id == id)
-        .map(|a| a.name.clone())
-        .or_else(|| {
-            UNDERLINE_APPS
-                .iter()
-                .find(|(i, _)| *i == id)
-                .map(|(_, n)| (*n).to_string())
-        })
-        .unwrap_or_else(|| id.to_string())
+        .map_or_else(|| id.to_string(), |a| a.name.clone())
 }
 
 #[component]
@@ -622,28 +611,17 @@ fn Apps() -> impl IntoView {
     let cx = ctx();
     let picker = NodeRef::<html::Dialog>::new();
 
-    // Built-in exceptions for apps on this Mac, then the user's own.
     let rows = Memo::new(move |_| {
         cx.apps.with(|apps| {
             cx.config.with(|c| {
-                let mut rows: Vec<Exception> = UNDERLINE_APPS
-                    .iter()
-                    .filter(|(id, _)| apps.iter().any(|a| a.id == *id) || c.apps.contains_key(*id))
-                    .map(|(id, _)| Exception {
-                        id: (*id).into(),
+                let mut rows: Vec<Exception> = c
+                    .apps
+                    .keys()
+                    .map(|id| Exception {
+                        id: id.clone(),
                         name: app_name(apps, id),
-                        built_in: true,
                     })
                     .collect();
-                for id in c.apps.keys() {
-                    if !rows.iter().any(|r| &r.id == id) {
-                        rows.push(Exception {
-                            id: id.clone(),
-                            name: app_name(apps, id),
-                            built_in: false,
-                        });
-                    }
-                }
                 rows.sort_by_cached_key(|r| r.name.to_lowercase());
                 rows
             })
@@ -690,21 +668,16 @@ fn Apps() -> impl IntoView {
 #[component]
 fn ExceptionRow(row: Exception) -> impl IntoView {
     let cx = ctx();
-    let Exception { id, name, built_in } = row;
+    let Exception { id, name } = row;
     let id = StoredValue::new(id);
-    let overridden = move || cx.config.with(|c| c.apps.contains_key(&id.get_value()));
     let checked = Signal::derive(move || {
         cx.config
             .with(|c| c.no_underline_for(Some(&id.get_value())))
     });
     let set = move |on: bool| {
         cx.edit(|c| {
-            let id = id.get_value();
-            if built_in && on == c.default_no_underline(&id) {
-                c.apps.remove(&id);
-            } else {
-                c.apps.insert(id, AppSettings { no_underline: on });
-            }
+            c.apps
+                .insert(id.get_value(), AppSettings { no_underline: on });
         });
     };
     let remove = move |_| {
@@ -715,36 +688,22 @@ fn ExceptionRow(row: Exception) -> impl IntoView {
     let label_name = name.clone();
     let switch_label =
         Signal::derive(move || format!("{} – {}", label_name, cx.t().col_no_underline));
-    let action_name = name.clone();
+    let action_label = {
+        let name = name.clone();
+        move || format!("{} {name}", cx.t().remove)
+    };
 
     view! {
         <div class="list__row" role="row">
             <span class="list__app" role="cell">
                 <span class="monogram" aria-hidden="true">{name.chars().next().unwrap_or('?').to_uppercase().to_string()}</span>
-                <span class="list__name">
-                    <span title=id.get_value()>{name}</span>
-                    <span class="list__sub">
-                        {move || {
-                            let t = cx.t();
-                            match (built_in, overridden()) {
-                                (true, false) => t.row_default,
-                                (true, true) => t.row_changed,
-                                (false, _) => t.row_added,
-                            }
-                        }}
-                    </span>
-                </span>
+                <span class="list__name"><span title=id.get_value()>{name}</span></span>
             </span>
             <span role="cell"><SwitchInput checked=checked on_change=set label=switch_label /></span>
             <span role="cell" class="list__action">
-                {move || {
-                    let t = cx.t();
-                    let text = if built_in { t.reset } else { t.remove };
-                    let aria = format!("{text} {action_name}");
-                    (!built_in || overridden()).then(|| view! {
-                        <button class="au-btn au-btn--ghost" aria-label=aria on:click=remove>{text}</button>
-                    })
-                }}
+                <button class="au-btn au-btn--ghost" aria-label=action_label on:click=remove>
+                    {move || cx.t().remove}
+                </button>
             </span>
         </div>
     }

@@ -40,10 +40,10 @@ grep -E "activate app=|direct:" ~/Library/Logs/vkey.log | tail -20
 | Slack | com.tinyspeck.slackmacgap | | | | | |
 | Microsoft Word | com.microsoft.Word | | | | | |
 | JetBrains IDEs | com.jetbrains.* | | | | | |
-| Terminal | com.apple.Terminal | | Shown (by design) | | | |
-| iTerm | com.googlecode.iterm2 | | Shown (by design) | | | |
-| Ghostty | com.mitchellh.ghostty | `ww` gave ưư (investigating) | Shown (by design) | | | 0.1.0, macOS 27 |
-| Rex | com.superlogical.rex | `ww` gave ưư: the app reports text that differs from the screen; vkey now falls back to underline | Shown (after fallback) | | | 0.1.0, macOS 27 |
+| Terminal | com.apple.Terminal | | | | | |
+| iTerm | com.googlecode.iterm2 | | | | | |
+| Ghostty | com.mitchellh.ghostty | `ww` gave ưư (to retest) | | | | 0.1.0, macOS 27 |
+| Rex | com.superlogical.rex | `ww` gave ưư: reports text that differs from the screen (to retest with per-field fallback) | | | | 0.1.0, macOS 27 |
 
-An app that fails steps 1–5 without underline goes into vkey's built-in list of apps that
-keep the underline (`UNDERLINE_APPS` in `crates/config`) until it is fixed.
+vkey has no built-in list of apps: an app that fails steps 1–5 without underline is a bug
+to fix in vkey's general rules (see "Composition" in the design), not an entry to add.

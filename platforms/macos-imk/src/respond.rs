@@ -13,9 +13,10 @@ pub enum Strategy {
     Marked,
 }
 
-/// Direct in every app unless the user (or the built-in terminal list) asks
-/// for the underline there. Apps that turn out unable to report their text
-/// fall back to marked text at run time (see the controller).
+/// The app's configured strategy: direct unless the user asked for the
+/// underline (globally or for this app). A field that cannot report its text
+/// is underlined at run time, per word or until focus moves (see the
+/// controller).
 pub fn strategy_for(app: Option<&str>, config: &Config) -> Strategy {
     if config.no_underline_for(app) {
         Strategy::Direct
@@ -323,7 +324,7 @@ mod tests {
         );
         assert_eq!(
             strategy_for(Some("com.apple.Terminal"), &c),
-            Strategy::Marked
+            Strategy::Direct
         );
         assert_eq!(strategy_for(None, &c), Strategy::Direct);
         c.apps.insert(

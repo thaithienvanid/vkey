@@ -68,19 +68,6 @@ pub enum UiLanguage {
     Vi,
 }
 
-/// Apps that keep the underline unless the user says otherwise: terminals
-/// cannot correct a word in place, so they show it underlined until it is
-/// finished. Bundle ID and display name.
-pub const UNDERLINE_APPS: &[(&str, &str)] = &[
-    ("com.apple.Terminal", "Terminal"),
-    ("com.googlecode.iterm2", "iTerm"),
-    ("com.mitchellh.ghostty", "Ghostty"),
-    ("dev.warp.Warp-Stable", "Warp"),
-    ("com.github.wez.wezterm", "WezTerm"),
-    ("org.alacritty", "Alacritty"),
-    ("net.kovidgoyal.kitty", "kitty"),
-];
-
 /// Settings for one app, overriding the global ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -108,9 +95,9 @@ pub struct Config {
     /// current app, and each app comes back the way it was left. Off by
     /// default, so the V/E in the menu bar always tells the truth.
     pub per_app_mode: bool,
-    /// Type straight into the text, with no underline, in every app that
-    /// allows it. vkey checks each correction and falls back to underlining
-    /// the word in apps that cannot report their text.
+    /// Type straight into the text, with no underline, in every app. vkey
+    /// checks each correction against the text before the caret; a text
+    /// field that cannot report its text is underlined until focus moves.
     pub no_underline: bool,
     /// Per-app overrides, by bundle ID.
     pub apps: BTreeMap<String, AppSettings>,
@@ -150,12 +137,6 @@ impl Config {
         }
     }
 
-    /// What `app` uses when the user has not overridden it: the global
-    /// switch, except built-in underline apps, which keep the underline.
-    pub fn default_no_underline(&self, app: &str) -> bool {
-        self.no_underline && !UNDERLINE_APPS.iter().any(|(id, _)| *id == app)
-    }
-
     /// Whether to type without underline in `app` (None: unknown app).
     pub fn no_underline_for(&self, app: Option<&str>) -> bool {
         match app {
@@ -163,7 +144,7 @@ impl Config {
             Some(a) => self
                 .apps
                 .get(a)
-                .map_or_else(|| self.default_no_underline(a), |s| s.no_underline),
+                .map_or(self.no_underline, |s| s.no_underline),
         }
     }
 }
@@ -342,18 +323,15 @@ mod tests {
     #[test]
     fn per_app_overrides_the_global_switch() {
         let mut c = Config::default();
+        // No app is underlined by default, terminals included.
         assert!(c.no_underline_for(Some("com.google.Chrome")));
-        assert!(
-            !c.no_underline_for(Some("com.apple.Terminal")),
-            "built-in exception"
-        );
+        assert!(c.no_underline_for(Some("com.apple.Terminal")));
         assert!(c.no_underline_for(None));
 
         let set = |c: &mut Config, id: &str, on: bool| {
             c.apps.insert(id.into(), AppSettings { no_underline: on });
         };
         set(&mut c, "com.google.Chrome", false);
-        set(&mut c, "com.apple.Terminal", true);
         assert!(!c.no_underline_for(Some("com.google.Chrome")));
         assert!(c.no_underline_for(Some("com.apple.Terminal")));
 

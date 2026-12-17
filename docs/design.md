@@ -76,7 +76,7 @@ The engine keeps the **raw keys** of the current word and, on every key, renders
 
 - **Free placement:** `tieengs`, `tieesng` and `tiengse` all render `tiếng`, because marks and tone position are decided at render time.
 - **Undo by repeat:** typing a tone or mark key twice cancels it and keeps one letter (`uss` → `us`, `ww` → `w`, `aaa` → `aa`, `tieengss` → `tiêngs`). The rest of that word is then typed literally, so `bosss` gives `boss`. A word that already looked non-Vietnamese is left as typed (`class`).
-- **English words with doubled letters:** at the end of a word, an undo that looks like English spelling gives back the keys as typed: letters followed the undo (`office`, `coffee`), or a repeated tone key ended a word that starts with a consonant and has no Vietnamese marks left (`pass`, `boss`, `less`). While typing, the word shows the undo (`pas`); the word boundary restores it.
+- **English words with doubled letters:** at the end of a word, an undo that looks like English spelling gives back the keys as typed: letters followed the undo (`office`, `coffee`), or a repeated tone key ended a word that starts with a consonant and has no Vietnamese marks left (`pass`, `boss`, `less`). While typing, the word shows the undo (`pas`); the word boundary restores it. This is a rule about the word's shape, not a word list, so it has a known limit: a vowel-initial English word ending in a doubled tone key has the same shape as `uss` and keeps the undo (`off` → `of`). Telling them apart needs the English word list planned for later.
 - **Restore:** Esc, or a word that fails validation, falls back to the raw keys.
 - **Spelling settles at render time:** `ươ` with no final consonant is spelled `uơ` (`thuowr` → `thuở`, `huow` → `huơ`), and the horn on `u` returns when a consonant follows (`tuowng` → `tương`). A lone `đ` is a word (`100dd` → `100đ`).
 
@@ -148,7 +148,7 @@ The IME is a real input source built on IMK, written in Rust with the `objc2` bi
 | --- | --- | --- |
 | Permissions | None | Accessibility and Input Monitoring |
 | Autocomplete, fast typing | Safe: the app owns the text | Known breakage; per-app workarounds |
-| Password fields | Skipped by the OS | Blocked by secure input |
+| Password fields | Switched to ASCII input by the OS | Blocked by secure input |
 | System input menu | Yes, with native V/E icons | No; needs its own menu bar item |
 | Cost | Harder to build and debug; some apps handle marked text oddly | Simpler to start |
 
@@ -161,16 +161,18 @@ The status indicator and quick menu come from the IME itself, through the system
 
 ### Composition
 
-Two strategies, chosen per app:
+Two strategies:
 
-1. **Direct replace** (no underline). Letters go straight into the document and are corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16. Before every edit vkey checks that the text before the caret is still the word it typed; on any mismatch (the user clicked elsewhere, the app changed the text) it starts a new word instead of touching the document. An app that cannot report its text falls back to marked text for the session.
+1. **Direct replace** (no underline). Letters go straight into the document and are corrected with `insertText:replacementRange:`, using `Edit.old` measured in UTF-16.
 2. **Marked text**. The word is marked text, committed at a word boundary. vkey asks for no underline, but many apps draw one anyway.
 
-Before the first letter of each word in direct mode, vkey asks the app for the character before the caret; an app that cannot answer gets marked text before anything is typed, so no word is split between the two strategies.
+The rules, in order:
 
-**Password fields.** While macOS has secure input on (password fields, Terminal's Secure Keyboard Entry), vkey passes every key through unchanged, as in English mode, so a password typed with VNI never gains tone marks.
-
-One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app. A small built-in list keeps marked text in terminals (Terminal, iTerm, Ghostty, Warp, WezTerm, Alacritty, kitty). Users override any app with the same switch, per app (`[apps]`); an app's override wins over the built-in list and the global switch. The run-time fallback above covers apps nobody has listed yet, and the compatibility matrix decides which apps join the built-in list.
+1. **Configured per app.** One switch, **Type without underline** (`no-underline`, on by default), picks direct replace for every app; there is no built-in list. The user can set any app apart with the same switch (`[apps]`), which wins over the global switch.
+2. **Decided per word.** At the first key of a word in a direct app, vkey asks the field for the character before the caret. A field that cannot answer gets marked text for that word, before anything is typed, so no word is split between the strategies. Nothing is remembered app-wide: one field that cannot report its text never changes the rest of the app.
+3. **Never rewrite what cannot be verified.** Before every edit mid-word, the text before the caret must be exactly the word vkey typed. On any mismatch vkey lets the word go and the key starts a new word; it never asks the app to convert or replace text it has not verified.
+4. **Learn per field.** If verification fails while the caret is still where vkey's last edit left it, the user did not move it: the field reports text other than what it shows (some terminals). That field is underlined from the next word until focus moves.
+5. **Password fields** are left to macOS, which switches them to an ASCII input source itself. vkey has no system-wide secure-input check: that flag can be held by any app and would stop vkey everywhere.
 
 ### Vietnamese/English toggle
 
@@ -228,7 +230,7 @@ One window, sidebar on the left, following system appearance. Few settings, plai
 | --- | --- | --- |
 | Welcome | Shown only while vkey is not ready: install and turn on (automatic), choose Telex/VNI/Simple Telex, try it | Built |
 | Typing | Method, "Try it" box, Type without underline, Keep English words, Switch with Control-Shift, tone mark position | Built |
-| Apps | Remember language per app (off by default: one V/E state everywhere, as the menu bar shows); exceptions list with the same no-underline switch per app, built-in terminal rows (Reset), apps added by name from a searchable picker | Built |
+| Apps | Remember language per app (off by default: one V/E state everywhere, as the menu bar shows); exceptions list with the same no-underline switch per app (no built-in entries), apps added by name from a searchable picker | Built |
 | About | Versions, status, language, update/reinstall, show welcome, settings folder | Built |
 | Smart | English word list, auto-capitalise, Quick Telex | M4 |
 | Macros | Searchable shortcut → expansion table, import/export | M4 |
@@ -391,7 +393,7 @@ As of this document's date. "PR" means in review, not yet on `main`.
 | Engine: Telex, Simple Telex, VNI, free placement, validation, tone styles, Backspace/Esc, undo by repeat, buffer cap | Built |
 | Engine tests: golden, corpus round trip, property tests, latency gate | Built |
 | macOS: IMK input source, V/E modes and icons, tap ⌃⇧, per-app mode memory, reload on focus | Built (PR) |
-| macOS: direct replace (no underline) by default with run-time fallback, terminals underlined, per-app override | Built (PR), needs the compatibility matrix on real Macs ([checklist](compatibility.md)) |
+| macOS: direct replace (no underline) in every app by default, per-word and per-field fallback, per-app override | Built (PR), needs the compatibility matrix on real Macs ([checklist](compatibility.md)) |
 | macOS: `--register`, `--status`, diagnostic log | Built (PR) |
 | Settings app (Tauri + Leptos): welcome, Typing, Apps (app picker), About, Try-it box; DMG with the input source inside | Built (PR) |
 | Settings app: English and Vietnamese UI, automatic first-run install, accessibility | Built (PR) |
@@ -424,7 +426,7 @@ Each milestone ends with something usable and an exit check. Durations assume on
 | `objc2` IMK bindings are less travelled than Objective-C | Slower debugging | Keep the Objective-C surface tiny; fall back to a thin Obj-C shim if blocked |
 | AppKit object or controller build-up in a long-lived IME | Idle memory over target | Reused windows, memory soak in CI, clean idle self-exit |
 | Another Vietnamese input method enabled at the same time | Double processing | Onboarding detects other Vietnamese input sources and suggests disabling them |
-| Underline removal ignored by many apps | Visible underline while typing | Direct replace by default, checked on every edit, with fallback; grow the terminal list from the compatibility matrix |
+| Underline removal ignored by many apps | Visible underline while typing | Direct replace by default, checked on every edit, with per-word and per-field fallback |
 | Tauri and Leptos move fast | Upgrade churn | Settings app is small and off the typing path; pin versions, upgrade quarterly |
 
 ## Decisions

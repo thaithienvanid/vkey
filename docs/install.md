@@ -69,9 +69,9 @@ Open Notes or TextEdit and type `tieengs vieetj` followed by a space: you get **
   between Vietnamese (**V**) and English (**E**). It applies to every app; to have each
   app remember its own, turn on **Remember language per app** under Apps.
 
-Letters go straight into the text with no underline. An app that can't take corrections
-in place (Terminal and other terminals, by default) shows the word underlined until you
-finish it. Change this for any app under **Apps** in vkey.
+Letters go straight into the text with no underline, in every app. A text field that
+can't take corrections in place shows the word underlined until you finish it. To keep
+the underline in an app, add it under **Apps** in vkey and turn its switch off.
 
 ## Settings
 

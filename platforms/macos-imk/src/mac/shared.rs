@@ -2,7 +2,6 @@
 //! Everything runs on the main thread, so a thread-local is enough.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
@@ -12,8 +11,6 @@ pub struct Shared {
     pub config: Config,
     pub mode: Mode,
     pub bundle_id: String,
-    /// Apps that could not report their text in direct mode this session.
-    pub direct_unsupported: HashSet<String>,
     state: State,
     dir: Option<PathBuf>,
     config_mtime: Option<SystemTime>,
@@ -33,7 +30,6 @@ pub fn init(bundle_id: String) {
         config: Config::default(),
         mode: Mode::Vietnamese,
         bundle_id,
-        direct_unsupported: HashSet::new(),
         state,
         dir,
         config_mtime: None,
