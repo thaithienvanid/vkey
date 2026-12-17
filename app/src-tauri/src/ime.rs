@@ -43,10 +43,13 @@ mod mac {
     /// Whether macOS has vkey's Vietnamese mode turned on. Asked through Text
     /// Input Sources directly: running the input source binary to ask would
     /// make macOS switch the user back to ABC when that copy quits.
+    /// Both modes, Vietnamese and English, are in the input menu.
     fn enabled() -> bool {
-        vkey_macos_tis::status(IME_ID)
-            .iter()
-            .any(|s| s.id.ends_with(".vi") && s.enabled)
+        let modes: Vec<_> = vkey_macos_tis::status(IME_ID)
+            .into_iter()
+            .filter(|s| s.selectable)
+            .collect();
+        !modes.is_empty() && modes.iter().all(|s| s.enabled)
     }
 
     pub fn status(app: &tauri::AppHandle) -> ImeStatus {

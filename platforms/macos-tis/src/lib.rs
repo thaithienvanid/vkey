@@ -99,53 +99,41 @@ pub fn register(
     )
 }
 
-/// Registers the bundle at `path`, turns on the input method and its
-/// `modes`, and selects `select_id`. Returns whether `select_id` is in the
-/// user's input sources (the input menu).
-///
-/// The input method itself (the parent of its modes) must be on: selecting a
-/// mode whose parent is off fails with `paramErr`. macOS holds a third-party
-/// input method until the user approves it in a dialog, while still
-/// answering success and marking the modes on; so "on" is judged by the
-/// parent, never by the modes. Safe to call repeatedly, ideally from a
-/// long-lived process such as the vkey app.
+/// Registers the bundle at `path`, asks macOS to add each of `modes` to the
+/// user's input sources (one approval dialog at a time) and selects
+/// `select_id` once it is there. Returns whether every mode is in the input
+/// menu. Safe to call repeatedly, ideally from a long-lived process such as
+/// the vkey app.
 pub fn turn_on(path: &str, bundle_id: &str, modes: &[&str], select_id: &str) -> bool {
     if sources(unsafe { kTISPropertyBundleID }, bundle_id, true).is_empty() {
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
         unsafe { TISRegisterInputSource(Retained::as_ptr(&url) as CFRef) };
     }
-    // Step 1, the input method itself: macOS answers the first request with a
-    // dialog, “Allow … to enable …?”, and keeps it off until the user clicks
-    // Allow. Ask once per run, so repeated calls never stack dialogs.
-    use std::sync::atomic::{AtomicBool, Ordering};
-    static ASKED: AtomicBool = AtomicBool::new(false);
-    if !parent_enabled(bundle_id) {
-        if !ASKED.swap(true, Ordering::Relaxed) {
-            for id in std::iter::once(bundle_id).chain(modes.iter().copied()) {
-                if let Some(s) = sources(unsafe { kTISPropertyInputSourceID }, id, true).first() {
-                    unsafe { TISEnableInputSource(Retained::as_ptr(s) as CFRef) };
-                }
-            }
-        }
-        return false;
-    }
-    // Step 2, once allowed: each mode must be in the user's input sources,
-    // the saved list the input menu shows. macOS's "enabled" flag for a mode
-    // can be on while it is not in that list, so the list decides, and a
-    // missing mode is turned on whatever the flag says.
+    // Each mode must be in the user's input sources, the saved list the input
+    // menu shows; macOS's "enabled" flag for a mode can be on while it is not
+    // there, so the list decides. For a third-party input method macOS
+    // answers a request with a dialog, “Allow … to enable …?”, and a new
+    // request replaces a dialog still open. So ask for one mode at a time, in
+    // order (Vietnamese first), each once per run: the next is asked only
+    // after the user allowed the one before.
+    use std::sync::Mutex;
+    static ASKED: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let saved = saved_modes();
-    for mode in modes {
-        if !saved.iter().any(|s| s == mode) {
+    if let Some(mode) = modes.iter().find(|m| !saved.iter().any(|s| s == *m)) {
+        let mut asked = ASKED.lock().unwrap_or_else(|e| e.into_inner());
+        if !asked.iter().any(|a| a == mode) {
+            asked.push(mode.to_string());
             if let Some(s) = sources(unsafe { kTISPropertyInputSourceID }, mode, true).first() {
                 unsafe { TISEnableInputSource(Retained::as_ptr(s) as CFRef) };
             }
         }
     }
-    let on = saved_modes().iter().any(|s| s == select_id);
-    if on && !current_id().is_some_and(|id| id.starts_with(bundle_id)) {
+    let saved = saved_modes();
+    let has = |id: &str| saved.iter().any(|s| s == id);
+    if has(select_id) && !current_id().is_some_and(|id| id.starts_with(bundle_id)) {
         select(select_id);
     }
-    on
+    modes.iter().all(|m| has(m))
 }
 
 /// Whether the input method itself is on (see [`turn_on`]).
@@ -244,7 +232,6 @@ pub struct SourceStatus {
 
 /// All input sources macOS has registered for `bundle_id`.
 pub fn status(bundle_id: &str) -> Vec<SourceStatus> {
-    let parent_on = parent_enabled(bundle_id);
     let saved = saved_modes();
     sources(unsafe { kTISPropertyBundleID }, bundle_id, true)
         .iter()
@@ -260,11 +247,10 @@ pub fn status(bundle_id: &str) -> Vec<SourceStatus> {
             let selectable = flag(unsafe { kTISPropertyInputSourceIsSelectCapable });
             let reported_enabled = flag(unsafe { kTISPropertyInputSourceIsEnabled });
             SourceStatus {
-                // A mode is on when the input method itself is allowed and the
-                // mode is in the saved list the input menu shows; macOS's own
-                // flag can say on when it is not (see `turn_on`).
+                // A mode is on when it is in the saved list the input menu
+                // shows; macOS's own flag can say on when it is not.
                 enabled: if selectable {
-                    parent_on && saved.contains(&id)
+                    saved.contains(&id)
                 } else {
                     reported_enabled
                 },

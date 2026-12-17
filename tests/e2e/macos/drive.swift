@@ -275,8 +275,6 @@ func click(_ point: CGPoint) {
 // dialog is a remote view Accessibility cannot reach, so click where the
 // button is (measured on the 1024×768 CI screen, scaled to this screen),
 // and check that vkey's input method turned on.
-let frame = NSScreen.main?.frame ?? CGRect(x: 0, y: 0, width: 1024, height: 768)
-let allowPoint = CGPoint(x: 571 * frame.width / 1024, y: 439 * frame.height / 768)
 /// Windows on screen as "owner|layer|x,y,w,h".
 func windows() -> Set<String> {
     let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
@@ -299,17 +297,29 @@ func dialog(_ ws: Set<String>) -> String? {
 var seen = windows()
 log("windows: \(seen.sorted())")
 var clicks = 0
-for second in 0..<45 where !enabled(bundleID) {
+// Allow sits 189 pt right and 188 pt down from the sheet's top-left corner.
+func allowPoint(in d: String) -> CGPoint {
+    let r = d.split(separator: "|").last!.split(separator: ",").compactMap { Double($0) }
+    return CGPoint(x: r[0] + 189, y: r[1] + 188)
+}
+func inMenuNow() -> Bool {
+    CFPreferencesAppSynchronize("com.apple.HIToolbox" as CFString)
+    let list = CFPreferencesCopyAppValue("AppleEnabledInputSources" as CFString,
+                                         "com.apple.HIToolbox" as CFString) as? [[String: Any]] ?? []
+    let saved = list.compactMap { $0["Input Mode"] as? String }
+    return saved.contains(bundleID + ".vi") && saved.contains(bundleID + ".en")
+}
+for second in 0..<90 where !inMenuNow() {
     let now = windows()
     let added = now.subtracting(seen)
     if !added.isEmpty { log("t=\(second)s new windows: \(added.sorted())") }
     seen = now
-    if let d = dialog(now), clicks < 3 {
+    if let d = dialog(now), clicks < 4 {
         clicks += 1
         sleep(1)
         shot("2-dialog-\(clicks)")
-        log("dialog \(d); clicking Allow at \(allowPoint)")
-        click(allowPoint)
+        log("t=\(second)s dialog \(d); clicking Allow at \(allowPoint(in: d))")
+        click(allowPoint(in: d))
         sleep(2)
         continue
     }

@@ -29,9 +29,9 @@ opens without the warning:
 xattr -dr com.apple.quarantine /Applications/vkey.app
 ```
 
-vkey installs its input source and asks macOS to turn it on. macOS asks you once, in
-System Settings: **“Allow “vkey” to enable “vkey”?”** Click **Allow**. The window turns
-green, vkey – Vietnamese is selected and the menu bar shows a **V**; no log-out needed.
+vkey installs its input source and asks macOS to turn it on. macOS asks you twice, in
+System Settings: **“Allow “vkey” to enable “vkey – Vietnamese”?”**, then the same for
+English. Click **Allow** both times. The window turns green, vkey – Vietnamese is selected and the menu bar shows a **V**; no log-out needed.
 If no dialog appears, click **Open Input Sources**, then **+**, search `vkey`, choose
 **vkey – Vietnamese** and click **Add**.
 
