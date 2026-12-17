@@ -60,7 +60,7 @@ let keyCodes: [Character: CGKeyCode] = [
     "b": 11, "q": 12, "w": 13, "e": 14, "r": 15, "y": 16, "t": 17, "1": 18, "2": 19,
     "3": 20, "4": 21, "6": 22, "5": 23, "9": 25, "7": 26, "8": 28, "0": 29, "o": 31,
     "u": 32, "[": 33, "i": 34, "p": 35, "l": 37, "j": 38, "k": 40, "n": 45, "m": 46,
-    ".": 47, ",": 43, " ": 49, "\n": 36, "]": 30,
+    ".": 47, ",": 43, " ": 49, "\n": 36, "]": 30, ";": 41,
 ]
 let backspace: CGKeyCode = 51
 
@@ -82,6 +82,7 @@ func press(_ code: CGKeyCode, shift: Bool = false, control: Bool = false) {
 func type(_ text: String) {
     for ch in text {
         if ch == "<" { press(backspace); continue }
+        if ch == ":" { press(41, shift: true); continue }
         let lower = Character(ch.lowercased())
         guard let code = keyCodes[lower] else { log("no key code for \(ch)"); exit(2) }
         press(code, shift: ch.isUppercase)
@@ -115,18 +116,20 @@ func text(of e: AXUIElement) -> String? {
     return value as? String
 }
 
-/// The cases: what is typed, and what must arrive.
+/// The cases: what is typed (Telex), and what must arrive.
 let cases: [(String, String)] = [
-    ("tieengs vieetj ", "tiếng việt "),
-    ("ddaays laf mootj caau.", "đấy là một câu."),
-    ("nguowif dduowcj truwowngf ", "người được trường "),
-    ("hoaf khoer thuys quyeens giaf ", "hòa khỏe thúy quyến già "),
-    ("uss ww ", "us w "),
-    ("pass boss office coffee text class ", "pass boss office coffee text class "),
-    ("when wrong switch ", "when wrong switch "),
-    ("thuowr 100dd ", "thuở 100đ "),
-    ("tieengs< ", "tiến "),
-    ("Vieetj VIEETJ ", "Việt VIỆT "),
+    ("Tooi yeeu tieengs Vieetj. ", "Tôi yêu tiếng Việt. "),
+    ("Hoom nay trowif ddepj quas. ", "Hôm nay trời đẹp quá. "),
+    ("Chungs ta cungf hocj laapj trinhf. ", "Chúng ta cùng học lập trình. "),
+    ("Nguwowif Vieetj Nam raats thaan thieenj. ", "Người Việt Nam rất thân thiện. "),
+    ("Tooi dungf Google Chrome vaf Visual Studio Code. ", "Tôi dùng Google Chrome và Visual Studio Code. "),
+    ("Thuowr nhor, tooi ddi hocj. ", "Thuở nhỏ, tôi đi học. "),
+    ("Gias 100dd ", "Giá 100đ "),
+    ("VIEETJ NAM ", "VIỆT NAM "),
+    ("Caf phee giuwax giowf. ", "Cà phê giữa giờ. "),
+    ("Maatj khaaur laf password, khoong phair pass. ", "Mật khẩu là password, không phải pass. "),
+    ("Gox nhaafm: tieengs< ", "Gõ nhầm: tiến "),
+    ("Bor daaus: uss ww ", "Bỏ dấu: us w "),
 ]
 
 var failures = 0
@@ -201,55 +204,45 @@ for s in sources([kTISPropertyBundleID: bundleID as CFString]) {
 describe()
 _ = run("/usr/bin/defaults", ["read", "com.apple.HIToolbox", "AppleEnabledInputSources"])
 _ = run(imePath + "/Contents/MacOS/vkey", ["--diagnose"])
-// Research: which sequence lets macOS turn on vkey's parent entry.
 func source(_ id: String) -> TISInputSource? {
     sources([kTISPropertyInputSourceID: id as CFString]).first
 }
 func enabled(_ id: String) -> Bool {
     source(id).flatMap { prop($0, kTISPropertyInputSourceIsEnabled) as? Bool } ?? false
 }
-func state(_ tag: String) {
-    log("[\(tag)] parent=\(enabled(bundleID)) vi=\(enabled(bundleID + ".vi")) en=\(enabled(bundleID + ".en")) current=\(currentID())")
-}
-_ = run("/usr/bin/sw_vers", [])
-state("after register")
-if !currentID().hasPrefix(bundleID) {
-    if let p = source(bundleID) { log("A enable parent: \(TISEnableInputSource(p))") }
-    state("A")
-    if let v = source(bundleID + ".vi") { log("A select vi: \(TISSelectInputSource(v))") }
-    state("A selected?")
-}
-if !currentID().hasPrefix(bundleID) {
-    for id in [bundleID + ".vi", bundleID + ".en"] { if let m = source(id) { log("B disable \(id): \(TISDisableInputSource(m))") } }
-    if let p = source(bundleID) { log("B enable parent: \(TISEnableInputSource(p))") }
-    for id in [bundleID + ".vi", bundleID + ".en"] { if let m = source(id) { log("B enable \(id): \(TISEnableInputSource(m))") } }
-    state("B")
-    if let v = source(bundleID + ".vi") { log("B select vi: \(TISSelectInputSource(v))") }
-    state("B selected?")
-}
-if !currentID().hasPrefix(bundleID) {
-    _ = run("/usr/bin/killall", ["TextInputSwitcher", "TextInputMenuAgent"])
-    for _ in 0..<20 {
-        sleep(1)
-        if run("/usr/bin/pgrep", ["-x", "TextInputSwitcher"]) == 0 { break }
+
+/// Presses the button titled `title` in any window of the app `bundle`.
+func press(button title: String, in bundle: String) -> Bool {
+    guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundle).first else { return false }
+    func search(_ e: AXUIElement, _ depth: Int) -> Bool {
+        if depth > 12 { return false }
+        var role: CFTypeRef?, name: CFTypeRef?
+        AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &role)
+        AXUIElementCopyAttributeValue(e, kAXTitleAttribute as CFString, &name)
+        if (role as? String) == kAXButtonRole, (name as? String) == title {
+            return AXUIElementPerformAction(e, kAXPressAction as CFString) == .success
+        }
+        var children: CFTypeRef?
+        AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &children)
+        for c in (children as? [AXUIElement]) ?? [] where search(c, depth + 1) { return true }
+        return false
     }
-    sleep(2)
-    state("C after helper restart")
-    if let v = source(bundleID + ".vi") { log("C select vi: \(TISSelectInputSource(v))") }
-    state("C selected?")
+    return search(AXUIElementCreateApplication(app.processIdentifier), 0)
 }
 
-// E: vkey's input source running (as when macOS starts it).
-if !currentID().hasPrefix(bundleID) {
-    let ime = Process()
-    ime.executableURL = URL(fileURLWithPath: imePath + "/Contents/MacOS/vkey")
-    try? ime.run()
-    sleep(3)
-    state("E running")
-    if let p = source(bundleID) { log("E enable parent: \(TISEnableInputSource(p))") }
-    if let v = source(bundleID + ".vi") { log("E select vi: \(TISSelectInputSource(v))") }
-    state("E selected?")
+// The user's one step: macOS asks “Allow “vkey” to enable “vkey”?”.
+var allowed = false
+for _ in 0..<15 {
+    if press(button: "Allow", in: "com.apple.systempreferences") { allowed = true; break }
+    sleep(1)
 }
+log("clicked Allow: \(allowed)")
+sleep(2)
+shot("3-after-allow")
+log("parent enabled: \(enabled(bundleID))")
+// The product turns vkey on and selects it once approved.
+log("vkey --register (after approval) exit=\(run(imePath + "/Contents/MacOS/vkey", ["--register"]))")
+sleep(1)
 
 var selected = false
 for attempt in 1...3 {
@@ -258,10 +251,7 @@ for attempt in 1...3 {
     if selected && currentID().hasPrefix(bundleID) { break }
     sleep(1)
 }
-shot("3-before-giving-up")
-_ = run("/usr/bin/open", ["x-apple.systempreferences:com.apple.Keyboard-Settings.extension"])
-sleep(4)
-shot("4-keyboard-settings")
+shot("4-selected")
 if !currentID().hasPrefix(bundleID) {
     log("vkey could not be selected")
     _ = run("/usr/bin/log", ["show", "--last", "2m", "--style", "compact", "--predicate",

@@ -104,8 +104,8 @@ pub fn register(
 /// selected (the input method itself is on).
 ///
 /// The input method itself (the parent of its modes) must be on: selecting a
-/// mode whose parent is off fails with `paramErr`. macOS may hold a
-/// third-party input method until the user approves it, while still
+/// mode whose parent is off fails with `paramErr`. macOS holds a third-party
+/// input method until the user approves it in a dialog, while still
 /// answering success and marking the modes on; so "on" is judged by the
 /// parent, never by the modes. Safe to call repeatedly, ideally from a
 /// long-lived process such as the vkey app.
@@ -114,10 +114,16 @@ pub fn turn_on(path: &str, bundle_id: &str, modes: &[&str], select_id: &str) -> 
         let url = NSURL::fileURLWithPath(&NSString::from_str(path));
         unsafe { TISRegisterInputSource(Retained::as_ptr(&url) as CFRef) };
     }
+    // macOS answers a request to turn on a third-party input method with a
+    // dialog, “Allow … to enable …?”, and keeps it off until the user clicks
+    // Allow. Ask once per run, so repeated calls never stack dialogs.
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ASKED: AtomicBool = AtomicBool::new(false);
+    let ask = !parent_enabled(bundle_id) && !ASKED.swap(true, Ordering::Relaxed);
     // The input method first, then its modes.
     let mut ids: Vec<&str> = vec![bundle_id];
     ids.extend_from_slice(modes);
-    for id in &ids {
+    for id in ids.iter().filter(|_| ask || parent_enabled(bundle_id)) {
         if let Some(s) = sources(unsafe { kTISPropertyInputSourceID }, id, true).first() {
             let src = Retained::as_ptr(s) as CFRef;
             if !flag(src, unsafe { kTISPropertyInputSourceIsEnabled }) {
