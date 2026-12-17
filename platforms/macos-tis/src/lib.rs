@@ -99,6 +99,15 @@ pub fn register(url: &NSURL, bundle_id: &str, select_id: &str) -> Result<(), Str
     Ok(())
 }
 
+/// [`register`] for the bundle at `path`. Call it from a long-lived process
+/// such as the vkey app, not from a copy of the input source that exits
+/// right after: macOS treats that copy quitting as the input source quitting
+/// and can drop the selection.
+pub fn register_path(path: &str, bundle_id: &str, select_id: &str) -> Result<(), String> {
+    let url = NSURL::fileURLWithPath(&NSString::from_str(path));
+    register(&url, bundle_id, select_id)
+}
+
 /// Turns off all of `bundle_id`'s input sources, so deleting the bundle
 /// afterwards leaves macOS with nothing stale to remember.
 pub fn unregister(bundle_id: &str) {

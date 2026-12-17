@@ -87,6 +87,7 @@ mod mac {
         // the files: registering again can leave macOS's saved list of input
         // sources out of step with what it shows.
         let already_on = installed().is_some_and(|p| p.exists()) && enabled();
+        let was_selected = vkey_macos_tis::status(IME_ID).iter().any(|s| s.selected);
         let src = bundled(app).ok_or("This copy of vkey does not include the input source.")?;
         let dest = installed().ok_or("HOME is not set.")?;
         let dir = dest.parent().expect("has a parent");
@@ -119,13 +120,22 @@ mod mac {
             .args(["-dr", "com.apple.quarantine"])
             .arg(&dest)
             .status();
-        if already_on {
-            return Ok(());
+        // Registering and selecting happen here, in this long-lived app, never
+        // in a copy of the input source: macOS treats that copy quitting as
+        // vkey quitting and drops it.
+        let mode = format!("{IME_ID}.vi");
+        if !already_on {
+            let path = dest
+                .to_str()
+                .ok_or("The install path is not valid UTF-8.")?;
+            return vkey_macos_tis::register_path(path, IME_ID, &mode);
         }
-        run(
-            Command::new(binary).arg("--register"),
-            "Registering the input source",
-        )
+        // Stopping the old copy dropped the user to ABC: select vkey again,
+        // which also starts the new copy.
+        if was_selected {
+            vkey_macos_tis::select(&mode);
+        }
+        Ok(())
     }
 
     pub fn open_input_sources() -> Result<(), String> {

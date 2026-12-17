@@ -246,7 +246,7 @@ The app opens on **Get started** until the input source is installed and turned 
 
 ### Backend commands
 
-`get_config`, `set_config` (validated, atomic write), `list_apps` (installed apps with their Finder names, plus apps from `state.toml` and per-app settings), `set_title`, `ime_status`, `install_ime`, `open_input_sources`, `open_config_folder`. `convert_text` and `check_update` come with M4 and M5. The webview gets only `core:default` plus these commands, and a strict CSP. On macOS, `ime_status` asks Text Input Sources directly (shared `vkey-macos-tis` crate) and reads the build version from the input source's Info.plist; it never starts the input source binary, because macOS treats that copy quitting as vkey quitting and switches to ABC. `install_ime` runs `--register` only for a first install.
+`get_config`, `set_config` (validated, atomic write), `list_apps` (installed apps with their Finder names, plus apps from `state.toml` and per-app settings), `set_title`, `ime_status`, `install_ime`, `open_input_sources`, `open_config_folder`. `convert_text` and `check_update` come with M4 and M5. The webview gets only `core:default` plus these commands, and a strict CSP. On macOS, `ime_status` asks Text Input Sources directly (shared `vkey-macos-tis` crate) and reads the build version from the input source's Info.plist; it never starts the input source binary, because macOS treats that copy quitting as vkey quitting and switches to ABC. `install_ime` registers, enables and selects the input source from the app process itself (a first install only; an update swaps the files and re-selects vkey if it was selected).
 
 ## UX targets
 
