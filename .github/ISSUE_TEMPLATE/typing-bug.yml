@@ -1,0 +1,58 @@
+# The ids are filled in by `typing_issue_url` in crates/config/src/lib.rs.
+name: Typing problem / Lỗi gõ
+description: Wrong, missing or doubled letters in an app / Sai, mất hoặc lặp chữ trong một ứng dụng
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not include passwords or private text. / Đừng gửi mật khẩu hay nội dung riêng tư.
+  - type: input
+    id: app
+    attributes:
+      label: App and version / Ứng dụng và phiên bản
+      placeholder: Microsoft Word 16.92
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system / Hệ điều hành
+      description: On Linux, also the desktop and whether IBus or Fcitx5 is used. / Trên Linux, ghi thêm môi trường desktop và IBus hay Fcitx5.
+      placeholder: macOS 15.2
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: VKey version and settings / Phiên bản và cài đặt VKey
+      placeholder: "VKey 0.1.0, method telex"
+    validations:
+      required: true
+  - type: textarea
+    id: keys
+    attributes:
+      label: Keys typed / Phím đã gõ
+      description: Every key in order, including Space, Backspace and mouse clicks. / Từng phím theo thứ tự, kể cả phím cách, phím xóa và nhấp chuột.
+      placeholder: t i e e n g s Space
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected / Mong đợi
+      placeholder: tiếng
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: Actual / Thực tế
+      placeholder: tiêngs
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else / Thông tin thêm
+      description: Does it happen every time? In other apps? / Có lặp lại mỗi lần không? Ở ứng dụng khác thì sao?

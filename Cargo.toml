@@ -11,6 +11,7 @@ members = [
     "platforms/linux-ibus",
     "platforms/linux-fcitx5",
     "platforms/windows-tsf",
+    "xtask",
 ]
 exclude = [
     "app/src-tauri",
