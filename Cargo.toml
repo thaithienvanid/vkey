@@ -6,6 +6,7 @@ members = [
     "crates/config",
     "crates/engine",
     "crates/adapter",
+    "platforms/macos-imk",
 ]
 exclude = [
     "app/src-tauri",
