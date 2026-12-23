@@ -7,6 +7,9 @@ members = [
     "crates/engine",
     "crates/adapter",
     "platforms/macos-imk",
+    "platforms/linux-common",
+    "platforms/linux-ibus",
+    "platforms/linux-fcitx5",
 ]
 exclude = [
     "app/src-tauri",

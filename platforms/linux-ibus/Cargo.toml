@@ -1,0 +1,19 @@
+[package]
+name = "vkey-linux-ibus"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vkey-ibus"
+path = "src/main.rs"
+
+[dependencies]
+vkey-adapter = { path = "../../crates/adapter", version = "0.1.0" }
+vkey-config = { path = "../../crates/config", version = "0.1.0" }
+vkey-linux-common = { path = "../linux-common", version = "0.1.0" }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6", default-features = false, features = ["default-rt", "service"] }
