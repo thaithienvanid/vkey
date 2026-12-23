@@ -1,0 +1,8 @@
+/target/
+/app/src-tauri/target/
+/app/src-tauri/gen/
+/app/ui/target/
+/app/ui/dist/
+/app/ui/node_modules/
+.DS_Store
+*.proptest-regressions

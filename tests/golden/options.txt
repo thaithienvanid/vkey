@@ -1,0 +1,33 @@
+@ method=telex quick_telex
+ccao -> chao
+ttieengs -> thiếng
+nnuwowif -> người
+ppair -> phải
+qqaanf -> quần
+kkoong -> không
+
+# Abbreviations stay as typed
+TTHC -> TTHC
+pptx -> pptx
+
+@ method=telex auto_capitalise
+xin chaof. tooi laf -> xin chào. Tôi là
+thaatj af? ddungs -> thật à? Đúng
+vkey.dev laf -> vkey.dev là
+
+@ method=telex bracket_shortcuts
+t] -> tư
+m[ -> mơ
+{ -> Ơ
+[[ -> [
+
+@ method=telex no_free_tone
+tieesng -> tiếng
+tiengs -> tiengs
+masn -> mán
+mans -> mans
+
+@ method=telex no_restore
+# Marks and tones stay even in words that are not Vietnamese
+prooj -> prộ
+keep -> kêp

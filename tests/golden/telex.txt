@@ -1,0 +1,264 @@
+@ method=telex
+
+# One word in every common key order
+tieengs -> tiếng
+tieesng -> tiếng
+tieseng -> tiếng
+tiesnge -> tiếng
+tiengse -> tiếng
+tienges -> tiếng
+vieetj -> việt
+vietej -> việt
+vietje -> việt
+vijeet -> việt
+nguoiwf -> người
+nguoifw -> người
+nguowfi -> người
+nguwowfi -> người
+nguwowif -> người
+dduowcj -> được
+dduocwj -> được
+dduwowcj -> được
+dduwocj -> được
+duowcjd -> được
+duocwjd -> được
+dduojcw -> được
+duocwj -> dược
+thuowng -> thương
+thuongw -> thương
+thuwowng -> thương
+thuwong -> thương
+nuowcs -> nước
+nuwocs -> nước
+nuocsw -> nước
+thuanaj -> thuận
+thuaanj -> thuận
+thuajna -> thuận
+asn -> án
+ddeens -> đến
+ddensde -> ddensde
+dende -> đên
+ddi -> đi
+did -> đi
+ddax -> đã
+daxd -> đã
+ddoongf -> đồng
+doongfd -> đồng
+truowcs -> trước
+truocws -> trước
+ruouwj -> rượu
+ruwowuj -> rượu
+luuw -> lưu
+luwu -> lưu
+muaw -> mưa
+muwa -> mưa
+chuwax -> chữa
+chuaxw -> chữa
+
+# uơ and ươ
+thuowr -> thuở
+huow -> huơ
+huowu -> hươu
+khuow -> khuơ
+quow -> quơ
+quowr -> quở
+quowf -> quờ
+
+# qu and gi: the u and the i belong to the consonant
+quys -> quý
+quyf -> quỳ
+quyeets -> quyết
+quyeenr -> quyển
+quoocs -> quốc
+quocos -> quốc
+quax -> quã
+quawng -> quăng
+quaanf -> quần
+quynhf -> quỳnh
+quyts -> quýt
+queetj -> quệt
+gif -> gì
+gir -> gỉ
+ginf -> gìn
+gieets -> giết
+gieengs -> giếng
+giaf -> già
+giuwax -> giữa
+giuowngf -> giường
+giuongwf -> giường
+gioof -> giồ
+giowf -> giờ
+
+# Tone placement that is the same in both styles
+toans -> toán
+hoanf -> hoàn
+hoacj -> hoạc
+hoawcj -> hoặc
+khoanr -> khoản
+khuyar -> khuỷa
+khuyur -> khuỷu
+khuyeens -> khuyến
+nguyeenx -> nguyễn
+chuyeenj -> chuyện
+huynhf -> huỳnh
+suyts -> suýt
+uychj -> uỵch
+yeeu -> yêu
+yeens -> yến
+yeets -> yết
+khoeos -> khoéo
+ngoeof -> ngoèo
+ngoaos -> ngoáo
+ngoawnf -> ngoằn
+ngoayj -> ngoạy
+khoais -> khoái
+khuaays -> khuấy
+khuaang -> khuâng
+tueechj -> tuệch
+hueej -> huệ
+thuees -> thuế
+xoongr -> xổng
+muaf -> mùa
+muoons -> muốn
+cuoocj -> cuộc
+mias -> mía
+tuis -> túi
+baos -> báo
+meof -> mèo
+haif -> hài
+noix -> nõi
+buwu -> bưu
+caaus -> cấu
+caayf -> cầy
+keeu -> kêu
+diuj -> dịu
+tuooir -> tuổi
+tuowir -> tưởi
+ngheej -> nghệ
+nghieengx -> nghiễng
+nghix -> nghĩ
+sawcs -> sắc
+sachs -> sách
+sachj -> sạch
+eechs -> ếch
+owr -> ở
+uwfn -> ừn
+uwowcs -> ước
+own -> ơn
+ddawk -> đăk
+hawk -> hawk
+
+# Not Vietnamese spelling, so the keys stay
+express -> express
+# `ư` from a lone `w` has no vowel letter before the repeated key
+wjj -> ưj
+dwss -> dưs
+swff -> sưf
+rwss -> rưs
+wjje -> wjje
+dwsse -> dwsse
+nwffe -> nwffe
+cursor -> cursor
+coast -> coast
+ajax aws two -> ajax aws two
+buoo -> buoo
+dark -> dark
+ooongr -> oỏng
+xooong -> xoong
+booong -> boong
+
+# Place names keep the k of the original language
+DDawks Lawks -> Đắk Lắk
+DDawsk Lawsk -> Đắk Lắk
+DDawks Noong -> Đắk Nông
+DDawk Too -> Đăk Tô
+
+# Letters on their own
+aa -> â
+aw -> ă
+ee -> ê
+oo -> ô
+ow -> ơ
+uw -> ư
+w -> ư
+dd -> đ
+
+# Changing the tone, and z to remove it
+toansf -> toàn
+masf -> mà
+mafsj -> mạ
+masz -> ma
+tieengsz -> tiêng
+az -> az
+
+# Capitals
+Vieetj Nam -> Việt Nam
+VIEETJ NAM -> VIỆT NAM
+VIEEJT -> VIỆT
+DDi -> Đi
+Ddi -> Đi
+DDI -> ĐI
+DDAAY -> ĐÂY
+Uwowcs -> Ước
+UWOWCS -> ƯỚC
+Nguyeenx Ddinhf Chieeur -> Nguyễn Đình Chiểu
+W -> Ư
+
+# Abbreviations take đ anywhere
+QDD -> QĐ
+HDDND -> HĐND
+NDD -> NĐ
+TDDH -> TĐH
+HDDD -> HDD
+TP.HCM -> TP.HCM
+UBND -> UBND
+VND -> VND
+kg -> kg
+
+# Loanwords and borrowed syllables
+xich loo -> xich lô
+cafee -> cafee
+caf phee -> cà phê
+oo too -> ô tô
+xaawng -> xăng
+xawng daauf -> xăng dầu
+sowmi -> sowmi
+ti vi -> ti vi
+tivi -> tivi
+internet -> internet
+video -> video
+pin -> pin
+photo -> photo
+pizza -> pizza
+
+@ method=telex style=modern
+hoaf -> hoà
+hosa -> hoá
+khoer -> khoẻ
+thuys -> thuý
+thuyr -> thuỷ
+uyr -> uỷ
+toaf -> toà
+loef -> loè
+hoaj -> hoạ
+
+@ method=telex style=old
+hoaf -> hòa
+hosa -> hóa
+khoer -> khỏe
+thuys -> thúy
+thuyr -> thủy
+uyr -> ủy
+toaf -> tòa
+loef -> lòe
+hoaj -> họa
+
+# Names keep `k` before any vowel
+Kanj -> Kạn
+Koong -> Kông
+karaoke -> karaoke
+
+# `ư` typed as a bare `w`
+nwocs -> nước
+ddwocj -> được
+won -> won

@@ -1,0 +1,20 @@
+[package]
+name = "vkey-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+std = ["vkey-methods/std"]
+
+[dependencies]
+smol_str = { workspace = true }
+zeroize = { workspace = true }
+vkey-methods = { path = "../methods", version = "0.1.0", default-features = false }
+
+[dev-dependencies]
+proptest = { workspace = true }
+unicode-normalization = { workspace = true }

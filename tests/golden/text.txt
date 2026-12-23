@@ -1,0 +1,61 @@
+@ method=telex style=old
+
+# Prose and punctuation
+Xin chaof, banj khoer khoong? -> Xin chào, bạn khỏe không?
+"DDi ddaau ddaays?" -> "Đi đâu đấy?"
+(tieengs Vieetj) -> (tiếng Việt)
+rooif...thooi -> rồi...thôi
+vaf/hoawcj -> và/hoặc
+anh/chij -> anh/chị
+km/giowf -> km/giờ
+teen:Nguyeenx -> tên:Nguyễn
+oo-too -> ô-tô
+Tooi: "Vaang!" -> Tôi: "Vâng!"
+50% hocj sinh -> 50% học sinh
+gias 25.000dd -> giá 25.000đ
+Q.1, TP.HCM laf -> Q.1, TP.HCM là
+COVID-19 lafm -> COVID-19 làm
+
+# Addresses, paths and identifiers stay as typed
+https://github.com/user/repo -> https://github.com/user/repo
+http://test.com/user -> http://test.com/user
+www.test.org -> www.test.org
+app.ws foo.as google.com.vn -> app.ws foo.as google.com.vn
+user@or.vn -> user@or.vn
+nguyen.test@mail.com -> nguyen.test@mail.com
+/usr/bin/ws -> /usr/bin/ws
+C:\users\test -> C:\users\test
+snake_test my_var_w -> snake_test my_var_w
+main.rs app.test.js -> main.rs app.test.js
+vaof https://test.com ddeer xem -> vào https://test.com để xem
+
+# Code and Markdown
+[tieengs vieetj](https://vkey.dev) -> [tiếng việt](https://vkey.dev)
+items[0] {date} -> items[0] {date}
+while (x == 1) { return; } -> while (x == 1) { return; }
+**quan trongj** -> **quan trọng**
+
+# English inside Vietnamese
+Banj check email chuwa? -> Bạn check email chưa?
+hocj framework React -> học framework React
+download file veef mays -> download file về máy
+
+# An amount before a slash, whatever the unit
+200k/thangs -> 200k/tháng
+30.000/thangs -> 30.000/tháng
+8h/ngayf -> 8h/ngày
+src2/test -> src2/test
+1.500.000/thangs -> 1.500.000/tháng
+1,5tr/thangs -> 1,5tr/tháng
+# but not an address or a date
+127.0.0.1:8080/test -> 127.0.0.1:8080/test
+192.168.1.1/test -> 192.168.1.1/test
+2024/09/test -> 2024/09/test
+1<bs>src/test -> src/test
+
+@ method=vni style=old
+Xin cha2o, ba5n khoe3 kho6ng? -> Xin chào, bạn khỏe không?
+va2/hoa85c -> và/hoặc
+http://test1.com/a1 -> http://test1.com/a1
+file_v2 user1@mail.com -> file_v2 user1@mail.com
+Windows 11 -> Windows 11

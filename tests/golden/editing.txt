@@ -1,0 +1,141 @@
+@ method=telex
+
+# Repeating a key undoes it
+aaa -> aa
+eee -> ee
+ooo -> oo
+aww -> aw
+oww -> ow
+uww -> uw
+ww -> w
+dddi -> ddi
+ass -> as
+asss -> ass
+passs -> pass
+tiengss -> tiengs
+tieengss -> tiêngs
+tesst -> test
+thesse -> these
+wwe -> we
+wwrong -> wrong
+nww -> nw
+woww -> wow
+wowws -> wows
+twoww -> twow
+wass -> was
+wassh -> wash
+warrm -> warm
+caresss -> caress
+rooff -> roof
+beess -> bees
+defendd -> defend
+deeedd -> deed
+wngss<bs>f -> ừng
+nhwngss<bs>x -> những
+WW -> W
+
+# ... but only a mark that is on screen: otherwise the key is a letter
+meoww -> meoww
+meowww -> meowww
+dedad -> dedad
+wwwroot -> wwwroot
+wss -> wss
+WSS -> WSS
+wss://a.vn -> wss://a.vn
+eww -> eww
+WSW -> WSW
+WNW -> WNW
+isww -> isww
+wngww -> wngww
+
+# Backspace removes the last visible letter and typing goes on
+tieengs<bs> -> tiến
+tieengs<bs>g -> tiếng
+
+# Backspace right after a slip brings the accents back
+tieengsb<bs> -> tiếng
+Vieetjk<bs> -> Việt
+tieengsb<bs><bs> -> tiến
+tieengsb<bs><space> -> tiếng<space>
+# but only right after it
+tieengsbb<bs><bs> -> tieengs
+# nor where no accent was lost
+aszg<bs> -> asz
+cart<bs> -> car
+tieengsb<bs>b<bs> -> tiếng
+password<bs><bs><bs><bs> -> pass
+tieengs<bs><bs><bs> -> ti
+via<bs>eetj -> việt
+vieetj<bs><bs>eetj -> việt
+nguowif<bs>i -> người
+dduowcj<bs>c -> được
+ddi<bs>i -> đi
+ddi<bs><bs>ddi -> đi
+as<bs> ->
+as<bs>as -> á
+quyeets<bs>nf -> quyền
+caf pheee -> cà phee
+xin<bs><bs><bs>chaof -> chào
+chaof<bs> -> chà
+oawts<bs> -> oắ
+oawts<bs>t -> oắt
+keep<bs>nh -> kênh
+
+# Esc gives back the keys that were typed
+tieengs<esc> -> tieengs
+test<esc> -> test
+rust<esc> -> rust
+vieetj<esc><bs> -> vieet
+test<esc> laf -> test là
+hello<esc> -> hello
+
+# Moving the caret starts a new word
+vie<nav>etj -> vieẹt
+xin<nav>chaof -> xinchào
+
+@ method=telex style=old
+hoanf<bs> -> hòa
+hoanf<bs>n -> hoàn
+toanf<bs> -> tòa
+khoenr<bs> -> khỏe
+
+@ method=telex style=modern
+hoanf<bs> -> hoà
+toanf<bs> -> toà
+
+@ method=vni
+tieng61<bs>g -> tiếng
+nguoi72<bs>i -> người
+viet65<esc> -> viet65
+
+@ method=telex
+
+# A repeated tone key followed by more letters: the word decides whether it was an undo
+seeems -> seems
+harrd -> hard
+ressearch -> research
+reffine -> refine
+himsself -> himself
+inffluence -> influence
+injjured -> injured
+exxecutive -> executive
+capaacity -> capacity
+emeergency -> emergency
+awwful -> awful
+paywaall -> paywall
+reusees -> reuses
+barrel -> barrel
+barrely -> barely
+misstake -> mistake
+arrea -> area
+arrears -> arrears
+message -> message
+passage -> passage
+carrot -> carrot
+daddy -> daddy
+awkward -> awkward
+exceed -> exceed
+recess -> recess
+miss -> miss
+Miss -> Miss
+less than -> less than

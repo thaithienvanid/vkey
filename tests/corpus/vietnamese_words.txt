@@ -1,0 +1,50 @@
+# Neutral Vietnamese phonological round-trip corpus (Telex & VNI, Classic & Modern)
+# Organized systematically by onset, vowel/diphthong/triphthong, coda, and tone.
+
+# 1. All 6 tones across core vowel nuclei
+ba bà bá bả bã bạ
+cây cầy cấy cẩy cẫy cậy
+đê đề đế để đễ đệ
+lô lồ lố lổ lỗ lộ
+mơ mờ mớ mở mỡ chợ
+tư từ tứ tử chữ tự
+hoa hòa hóa hỏa xõa họa
+
+# 2. All 27 Vietnamese onsets & c/k, g/gh, ng/ngh, gi, qu orthography
+bàn cá chè dâu điềm
+gà ghế già gì gìn giữ giường giếng
+hạt kim khăn lá mây nắng
+ngà nghe nghiên nghiêng nhà
+pin phở quà quê quý quỳ quyển quyết quốc
+rừng sông trà thư tre vườn xuân
+
+# 3. Diphthongs & off-glides
+mai tay sao rau sâu xây
+mèo kêu mía biển dịu
+loa ngoan xoắn khoe khoen nhòe khỏe
+voi đồi mới xoong boong
+mùa tuần quất thuế núi cuốn thủy thúy túy lũy
+mưa gửi tươi nước hươu rượu
+
+# 4. Triphthongs & special nuclei (huơ / thuở / oeo / uyu / uyê)
+chiều diều yêu
+ngoài ngoáo xoay ngoằn ngoèo
+khoai quay khuây cuối
+khuya chuyện nguyễn tuyến tuyết khuỷu
+tươi cười rượu hươu huơ thuở
+
+# 5. All 8 consonant codas (-m, -n, -ng, -nh, -p, -t, -c, -ch)
+cơm đàn nắng xanh
+tháp tập hát hạt
+nhạc mọc sách sạch
+nghiêng nghiệp thước thược
+
+# 6. Everyday neutral vocabulary (nature, food, study, daily life)
+mùa xuân hạ thu đông nắng gió mưa sương tuyết
+bầu trời mây trắng biển xanh sóng vỗ cát vàng
+cây tre lá trúc hoa sen quả ngọt hương thơm
+cơm nóng phở bò bún chả bánh mì cà phê trà đá
+sách vở bút mực bàn ghế trường lớp thầy cô bạn bè
+âm nhạc hội họa kiến trúc khoa học kỹ thuật phần mềm
+nhanh gọn chính xác mượt mà nhẹ nhàng rõ ràng
+rút tét cả cơ tô bơ lơ mơ nơ đỏ

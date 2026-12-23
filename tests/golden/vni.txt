@@ -1,0 +1,93 @@
+@ method=vni
+
+# One word in every common key order
+tie6ng1 -> tiếng
+tie61ng -> tiếng
+tieng61 -> tiếng
+tieng16 -> tiếng
+vie6t5 -> việt
+viet65 -> việt
+viet56 -> việt
+nguoi72 -> người
+ngu7o72i -> người
+nguo72i -> người
+d9uoc75 -> được
+d9uo75c -> được
+duoc759 -> được
+thuong7 -> thương
+nuoc71 -> nước
+d9i -> đi
+di9 -> đi
+d9a4 -> đã
+hoc5 -> học
+chao2 -> chào
+cam3 -> cảm
+o7n -> ơn
+quoc61 -> quốc
+nghe65 -> nghệ
+nguyen64 -> nguyễn
+chuyen65 -> chuyện
+mua7 -> mưa
+luu7 -> lưu
+bieu63 -> biểu
+sach1 -> sách
+sach5 -> sạch
+xa8ng -> xăng
+xang8 -> xăng
+hoac85 -> hoặc
+giuong72 -> giường
+gi2 -> gì
+quy1 -> quý
+quy3 -> quỷ
+quyet61 -> quyết
+thuo73 -> thuở
+thuow -> thuow
+khuyu3 -> khuỷu
+D9ak81 La8k1 -> Đắk Lắk
+
+# Letters on their own
+a6 -> â
+a8 -> ă
+o7 -> ơ
+u7 -> ư
+
+# Repeating the key undoes it, 0 removes the tone
+a66 -> a6
+a88 -> a8
+o77 -> o7
+u77 -> u7
+a11 -> a1
+d99 -> d9
+ma10 -> ma
+ma12 -> mà
+
+# Capitals and abbreviations
+Vie6t5 -> Việt
+VIE6T5 -> VIỆT
+D9i -> Đi
+D9A6Y -> ĐÂY
+QD9 -> QĐ
+HD9ND -> HĐND
+ND9 -> NĐ
+HD99 -> HD9
+
+# Numbers stay numbers
+2024 -> 2024
+15 000 -> 15 000
+12.500.000 d9 -> 12.500.000 đ
+1.5 kg -> 1.5 kg
+nam8 2024 -> năm 2024
+luc1 7 gio72 30 -> lúc 7 giờ 30
+ngay2 02/09/1945 -> ngày 02/09/1945
+Covid-19 -> Covid-19
+0909 123 456 -> 0909 123 456
+
+@ method=vni style=modern
+hoa2 -> hoà
+khoe3 -> khoẻ
+thuy1 -> thuý
+
+@ method=vni style=old
+hoa2 -> hòa
+khoe3 -> khỏe
+thuy1 -> thúy

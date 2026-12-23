@@ -1,0 +1,73 @@
+# Everyday Vietnamese in different registers, written for this project.
+
+# Chat
+Chào bạn, hôm nay bạn thế nào? Khỏe không?
+Ừ, mình vẫn ổn, cảm ơn cậu nhé!
+Tối nay mấy giờ mình gặp nhau ở quán cũ?
+Trời ơi, sao bây giờ mới trả lời vậy?
+Ủa, tưởng bạn về quê rồi chứ!
+Thôi, để mai tính, giờ buồn ngủ quá.
+Mẹ ơi, con sắp về tới nhà rồi ạ.
+Chúc mừng sinh nhật em, luôn vui vẻ và xinh đẹp nha.
+Kẹt xe ở ngã tư, chắc trễ mười phút nữa.
+Ngoéo tay nhé, không được quên đâu!
+
+# Work
+Kính gửi anh Quân, em xin gửi báo cáo tuần này trong tệp đính kèm.
+Cuộc họp dời sang 14 giờ 30 thứ Năm, phòng 302.
+Vui lòng phản hồi trước ngày 15/03/2025 để chúng tôi kịp xử lý.
+Khách hàng yêu cầu giảm giá 10% cho đơn hàng trên 5.000.000 đồng.
+Hợp đồng đã được ký và đóng dấu đầy đủ.
+Nhờ chị kiểm tra giúp em số liệu quý vừa rồi.
+Chúng ta cần thống nhất quy trình duyệt trước khi triển khai.
+Trân trọng cảm ơn quý công ty đã hợp tác.
+
+# News
+Mưa lớn kéo dài khiến nhiều tuyến đường ở miền Trung bị ngập sâu.
+Giá xăng dầu được điều chỉnh từ chiều nay.
+Đội tuyển Việt Nam giành chiến thắng thuyết phục trên sân nhà.
+Thành phố khởi công cây cầu mới bắc qua sông Hồng.
+Người dân được khuyến cáo hạn chế ra ngoài khi trời nắng nóng.
+Ủy ban nhân dân tỉnh Đắk Lắk công bố kế hoạch trồng rừng.
+Buôn Ma Thuột nổi tiếng với cà phê, còn Đăk Tô thuộc tỉnh Kon Tum.
+
+# School and nature
+Tiếng Việt có sáu thanh: ngang, huyền, sắc, hỏi, ngã và nặng.
+Em hãy viết một đoạn văn tả khu vườn vào buổi sớm.
+Mặt trăng khuyết lơ lửng trên ngọn tre khẳng khiu.
+Chú mèo mướp nằm cuộn tròn, thỉnh thoảng ngoe nguẩy cái đuôi.
+Dòng suối chảy róc rách qua những phiến đá rêu phong.
+Đàn hươu chạy khuất sau rặng cây khi nghe tiếng động.
+Thuở nhỏ, ông thường thả diều trên triền đê lộng gió.
+Con đường ngoằn ngoèo, khúc khuỷu dẫn lên đỉnh núi.
+Bà quạt cho cháu ngủ giữa trưa hè oi ả.
+Hoa quỳnh nở về khuya, hương thoang thoảng khắp sân.
+
+# Food and home
+Cho tôi một tô phở bò tái, ít hành, nhiều rau quế.
+Luộc rau muống xong, nhớ vắt chút chanh vào nước luộc.
+Bánh xèo giòn rụm chấm nước mắm chua ngọt thì tuyệt.
+Tủ lạnh hết trứng, sữa chua và quýt rồi.
+Nhà bếp ám khói, bật quạt hút lên giùm mẹ.
+
+# Addresses, money and dates
+Số 25, ngõ 8, đường Nguyễn Trãi, quận Thanh Xuân, Hà Nội.
+Chuyển khoản 250.000 đ vào tài khoản của chị Nguyệt.
+Sinh ngày 02/09/1990 tại huyện Củ Chi, TP.HCM.
+Chuyến bay từ Huế đến Quy Nhơn khởi hành lúc 6 giờ 45.
+
+# Technology
+Bạn hãy tải ứng dụng về máy rồi khởi động lại điện thoại.
+Phần mềm này miễn phí, mã nguồn mở và không thu thập dữ liệu.
+Nhấn phím cách để kết thúc từ, nhấn phím xóa để sửa.
+Lỗi xảy ra khi người dùng đăng nhập bằng mật khẩu cũ.
+Xóa bộ nhớ đệm rồi thử lại xem sao.
+Đã sửa lỗi hiển thị trên màn hình nhỏ và tăng tốc độ xử lý.
+
+# Feelings and idioms
+Có công mài sắt, có ngày nên kim.
+Uống nước nhớ nguồn, ăn quả nhớ kẻ trồng cây.
+Trong lòng bâng khuâng, luyến tiếc những ngày đã qua.
+Nó cười toe toét, chẳng nghĩ ngợi gì.
+Đừng ngại, cứ hỏi nếu thấy khó hiểu.
+Gió hiu hiu, giấc ngủ chập chờn đến giữa khuya.

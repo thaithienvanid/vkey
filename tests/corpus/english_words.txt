@@ -1,0 +1,150 @@
+# Words that look alike until the letter after a repeated key: re|fine and suf|fer
+refine reference resume reserve desire deserve himself itself herself themselves influence inflation
+injured injury exhaust capacity emergency energetic peter chocolate colony congress consist conserve
+personal curious virus barely rarely purely surely merit parish rural mural moral oral coral aural
+asylum baron basin casino curator direction disability disorder divorce era erotic heritage heroic
+horizon iris irony isolate lifetime marine maritime moron parody parole physics pirate poison purity
+rifle rising sofa syrup therapy thesis tyrant uranium verify visa arrogant barrier barrel berry
+burden buffalo caffeine cliff coefficient corridor currency curry daddy dessert dossier efficient
+embarrass errand essay essence exceed excess expression ferry gorilla gossip harass hassle horrible
+hurricane interrupt irrigate irritate jazz jessica lorry miracle morrow occurrence offend offense
+parrot professor recess referral russia scissors seaweed sheriff sniff sorrow squirrel stiff succeed
+surrender surround tariff terrace terrible terrific territory tissue transferred volunteer warranty
+warrior wireless witness worried awful awkward lawful dawn dedicate deduct
+
+# Common English words
+a about above accept access account across act action active activity actually add address
+admin advance advice affair affect afford afraid after again against age agency agent ago agree
+ahead aid aim air airport album alive all allow almost alone along already also although always am
+amazing among amount an analysis ancient and anger angle angry animal announce annual another answer any anyone
+anything apart app apparent appeal appear apple apply approach are area argue arm army around arrange
+arrive art article artist as ask asleep assess asset assign assist assume assure at attack attempt
+attend author auto available average avoid awake award aware away baby back bad bag balance ball
+band bank bar base basic basis battery battle be bear beat beautiful because become bed been beer
+before begin behavior behind being believe bell belong below benefit best better between beyond big bike bill
+bird birth bit black blame blind block blog blood blow blue board boat body bone book boot
+border boring born borrow boss both bottle bottom bow bowl box boy brain branch brand brave bread
+break breakfast breath bridge brief bright bring broad brother brown brush budget build building burn bus business
+busy but buy by cable cake call calm camera camp campaign can cancel cancer candidate cap capital
+captain car card care career careful carry case cash cast cat catch cause cell center central century
+certain chain chair challenge chance change channel chapter character charge chart chat cheap check cheese chef chicken
+chief child choice choose church circle citizen city civil claim class classic clean clear client climate clock
+close clothes cloud club coach coast coat coffee cold collect college color column combine come comfort command
+comment common community company compare compete complain complete complex computer concept concern condition conference confirm connect consider
+contact contain content contest context continue contract control cook cool copy corner correct cost could council count
+country couple courage course court cover cow crash crazy create credit crime crisis critical cross crowd cry
+culture cup current custom customer cut cycle daily damage dance danger dark data date daughter day dead
+deal dear death debate debt decade decide decision deep defend define degree delay deliver demand depend describe
+desert design desk detail develop device die diet differ different difficult digital dinner direct director dirty disk
+discover discuss disease dish display distance district divide do doctor does dog dollar done door double doubt
+down draft drag drama draw dream dress drink drive drop drug dry due during dust duty each
+eager early earn earth ease easily east easy eat economic edge education effect effort egg eight either
+electric else email emerge emotion employ empty enable end enemy energy engine enjoy enough enter entire entry
+equal error escape especially even evening event ever every evidence exact exam example excellent except excited exercise
+exist exit expect expensive experience expert explain express extra eye face fact factor fail fair faith fall
+false familiar family famous fan far farm fashion fast father fault favor fear feature fee feed feel
+few field fight figure file fill film final finance find fine finger finish fire firm first fish
+fit five fix flag flat flight floor flow flower fly focus follow food foot for force foreign
+forest forget form former forward found four frame free freedom fresh friend from front fruit full fun
+function fund funny future gain game gap garden gas gate gather general gentle get giant gift girl
+give glad glass global go goal god goes gold good government grand grant grass great green ground
+group grow growth guard guess guest guide gun guy habit hair half hall hand handle hang happen
+happy hard has hat hate have he head health hear heart heat heavy height hello help her
+here hero hide high hill him his history hit hold hole holiday home honest hope horse hospital
+host hot hotel hour house how however huge human humor hundred hurry hurt husband i ice idea
+identify if ignore image impact import improve in include income increase indeed index industry inform inside instead
+interest into introduce invest invite iron is island issue it item its job join joke journey joy
+judge juice jump just keep key kick kid kill kind king kiss kitchen knee knife knock know
+label labor lack lady lake land language laptop large last late laugh launch law lawyer lay layer
+lead leader leaf learn least leave left leg legal less lesson let letter level library license lie
+life lift light like limit line link lion list listen little live local lock logic long look
+lose loss lost lot loud love low luck lunch machine mad magazine mail main major make male
+man manage many map march mark market marry mass master match material math matter may maybe me
+meal mean measure meat media medical meet member memory mental mention menu message metal method middle might
+mile milk mind mine minor minute mirror miss mistake mix mobile mode model modern moment money month
+mood moon more morning most mother motor mountain mouse mouth move movie much music must my myself
+name narrow nation nature near nearly necessary neck need negative neighbor neither nerve net network never new
+news next nice night nine no nobody noise none noon nor normal north nose not note nothing
+notice novel now number nurse object observe obtain obvious occur ocean of off offer office officer often
+oh oil ok old on once one online only onto open operate opinion option or orange order
+organize origin other our out outside over own owner pace pack page pain paint pair palace pale
+panel paper parent park part partner party pass passport past patch path patient pattern pause pay peace
+pen people pepper per perfect perform perhaps period permit person phone photo phrase physical pick picture piece
+pilot pink pitch pizza place plan plane plant plate play please plenty plus pocket poem poet point
+police policy polite pool poor popular port position positive possible post pot potato pound power practice prepare
+present press pretty prevent price pride print prior private prize problem process produce product profit program project
+promise proof proper protect proud prove provide public pull purple purpose push put quality quarter queen question
+quick quiet quit quite race radio rail rain raise range rare rate rather reach react read ready
+real reason receive recent record red reduce refer reflect refuse region regret relate relax release rely remain
+remember remind remote remove rent repair repeat replace reply report request require rescue research respect respond rest
+result return reveal review reward rice rich ride right ring rise risk river road rock role roll
+roof room root rose rough round route row royal rule run rush sad safe safety sail salad
+salary sale salt same sand save saw say scale scan scene schedule school science score screen sea
+search season seat second secret section secure see seed seek seem sell send senior sense separate series
+serious serve service session set seven several severe shake shape share sharp she sheet shelf shell shift
+ship shirt shock shoe shoot shop short shot should shoulder shout show shower shut sick side sight
+sign signal silent silver similar simple since sing single sir sister sit site six size skill skin
+sky sleep slice slow small smart smell smile smoke smooth snow so social society soft soil soldier
+solid solution solve some son song soon sorry sort soul sound soup source south space speak special
+speech speed spell spend sport spot spread spring square stable staff stage stand standard star start state
+station status stay steal steel step still stock stomach stone stop store storm story straight strange street
+stress strong student studio study stuff style subject success such sudden suffer sugar suggest suit summer sun
+super support sure surface surprise survey sweet swim switch symbol system table take tale talk tall tank
+target task taste tax taxi tea teach team tear tech teen telephone tell ten term test text
+than thank that the their them then theory there these they thick thin thing think third this
+those though thought thousand threat three through throw thus ticket tie time tiny tire title to today
+together tomorrow tone tonight too tool tooth top topic total touch tour toward town toy track trade
+traffic train transfer travel treat tree trend trial trip trouble truck true trust truth try tube turn
+twelve twenty twice two type under understand union unique unit until up update upon upper urban urge
+us use used useful user usual vacation value various vast version very via victory video view village
+visit voice volume vote wait walk wall want war warm warn was wash waste watch water wave
+way we weak wealth weapon wear weather web week weekend weight weird welcome well were west wet
+what wheel when where which while white who whole why wide wife wild will win wind window
+windows wine winner winter wire wise wish with within without woman wonder wood word work world worry
+worse worst worth would wow write wrong yard year yellow yes yesterday yet you young your zero
+zone
+
+# Programming, products and the web
+abstract accessor agile ajax alias align allocate android angular ansible apache api args array ascii assert
+async atom await aws azure backend backup bash basename batch benchmark binary bios bool boolean bootstrap
+borrowck branch breakpoint browser buffer bug byte cache callback cargo cast char checkbox checkout checksum chrome
+class classname cli click clippy clone cluster cmake codec codex commit compile compiler component config const
+constructor container cookie core cors cpu crate cron css csv ctrl cursor daemon dashboard database datetime
+debian debug decode default defer delete deploy deprecated dev devops diff dir disable django dns docker
+docs dom domain double driver dropdown ecmascript editor elasticsearch electron emacs embed emoji encode encrypt endpoint
+engineer enum env esc eslint excel exec expose expr extern facebook fallback false feature fedora fetch ffmpeg
+fifo figma firebase firefox firewall firmware float flush fork format framework frontend fuzz gcc getter gif
+git github gitlab gnome golang google gpu gradle grafana grep gui handler hash haskell header heap
+helm heroku hook hostname hotfix html http https icon ide iframe implement increment indexer inherit init
+inline inode input insert install instance integer intel interface invoke ios iphone issue iterator java javascript
+jenkins jira jpeg jquery json jupyter jwt kafka kernel keyboard keyword kotlin kubernetes lambda laravel latency
+latex layout leetcode lexer lib library linter linux lisp listener loader localhost lodash logger login loop
+lua macbook macos macro main malloc makefile markdown matrix maven merge messenger metadata metrics microsoft middleware
+migrate minify mock module mongodb monitor mutex mysql namespace native neovim netflix nginx node null numpy
+oauth object offset openai optional oracle override package pandas param parser patch payload pdf perl pipeline
+pixel plugin png pointer polymorphism postgres powershell process profile prometheus prompt protocol proxy pull push python
+pytorch query queue react readme reboot recursive redis redux refactor refresh regex registry release render repo
+repository request reset resolver response rest restart restore retry return reverse revert rollback root router ruby
+runtime rust safari sandbox scala schema scope script scroll sdk secure select selenium server serverless session
+setter setup shell sidebar slack slash slice socket software spec splash spotify sprint sql sqlite ssh
+ssl stack staging startup static stderr stdin stdout storage stream string struct stub submit subnet subprocess
+suffix swift symlink syntax syscall tailwind tcp telegram template tensorflow terminal terraform thread tiktok timeout timestamp
+token toolbar tooltip trace transaction trigger tuple tweet typedef typescript ubuntu udp unicode unix unsafe update
+upgrade upload url usb username utf util uuid validate var variable vector vendor verbose version vim
+virtual vite volatile vscode vue wasm webhook webpack webview websocket whitespace widget wifi wildcard windows wireshark
+word workflow workspace wrapper xcode xml yaml yarn youtube zip zoom zsh
+
+# Doubled and repeated letters
+assault beeches caress cases classes cocoon crossing dressed endless fussy glasses goddess
+guessing helpless hopeless kisses lossless messy missing passing possess press pressure sessions stress successful tossed
+
+# Names and other words that the dictionary lacks
+harry larry jerry perry barry terry kerry sherry garrett barrett harris morris morrison harrison
+garrison ferrari pierre jesse jessie melissa vanessa alyssa clarissa cassandra russell russian rossi
+messi ross bess tess essex sussex wessex hesse massachusetts mississippi missouri tennessee
+jefferson jeffrey geoffrey jeff griffin clifford stafford sheffield isaac aaron warren andorra
+morocco nassau odessa casablanca rousseau matisse pfizer assisi marriott barra derrick serrano
+herrera guerrero sierra zorro buffett raffles nissan tesla hermes swiss nasser hussein yasser hassan
+essilor accessory businessman monterrey navarro norris jaffa scrooge jurassic lamborghini cypress
+hoffman nikki yahoo wss ftp retweet newsfeed subclass addressee paywall reuses asshole assn
+unassigned nullptr codebase redeem rerun rerender deeplink preview prefetch

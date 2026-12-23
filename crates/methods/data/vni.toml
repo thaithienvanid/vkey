@@ -1,0 +1,20 @@
+id = "vni"
+name = "VNI"
+standalone_w_to_u_horn = false
+bracket_shortcuts = false
+
+[tones]
+"1" = "acute"
+"2" = "grave"
+"3" = "hook"
+"4" = "tilde"
+"5" = "dot"
+"0" = "clear"
+
+[marks]
+circumflex_same_key = []
+circumflex_keys = ["6"]
+horn_keys = ["7"]
+breve_keys = ["8"]
+stroke_same_key = false
+stroke_keys = ["9"]
