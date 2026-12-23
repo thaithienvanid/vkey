@@ -10,6 +10,7 @@ members = [
     "platforms/linux-common",
     "platforms/linux-ibus",
     "platforms/linux-fcitx5",
+    "platforms/windows-tsf",
 ]
 exclude = [
     "app/src-tauri",
