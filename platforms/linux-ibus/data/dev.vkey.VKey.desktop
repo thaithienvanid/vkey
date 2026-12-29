@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=VKey
+GenericName=Vietnamese Input Method Settings
+Comment=Configure VKey Vietnamese input method (Telex, Simple Telex, VNI)
+Exec=vkey-settings
+Icon=vkey
+Terminal=false
+Categories=Settings;Utility;
+Keywords=vietnamese;ime;telex;vni;keyboard;ibus;fcitx;
+StartupWMClass=vkey-settings

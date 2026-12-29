@@ -1,0 +1,12 @@
+[package]
+name = "vkey-linux-common"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vkey-adapter = { path = "../../crates/adapter", version = "0.1.0" }
+vkey-engine = { path = "../../crates/engine", version = "0.1.0", features = ["std"] }
+vkey-config = { path = "../../crates/config", version = "0.1.0" }

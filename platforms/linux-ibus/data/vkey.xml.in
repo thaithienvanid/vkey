@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component>
+    <name>dev.vkey.VKey</name>
+    <description>VKey Vietnamese Input Method Engine</description>
+    <exec>@VKEY_IBUS_EXEC@ --ibus</exec>
+    <version>@VKEY_VERSION@</version>
+    <author>VKey Contributors</author>
+    <license>MIT OR Apache-2.0</license>
+    <homepage>https://github.com/thaithienvanid/vkey</homepage>
+    <textdomain>vkey</textdomain>
+    <engines>
+        <engine>
+            <name>vkey</name>
+            <language>vi</language>
+            <license>MIT OR Apache-2.0</license>
+            <author>VKey Contributors</author>
+            <icon>vkey</icon>
+            <layout>default</layout>
+            <longname>VKey — Vietnamese</longname>
+            <description>Pure-Rust Vietnamese typing engine (Telex, Simple Telex, VNI)</description>
+            <rank>99</rank>
+            <symbol>V</symbol>
+            <setup>vkey-settings</setup>
+        </engine>
+    </engines>
+</component>

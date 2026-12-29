@@ -1,0 +1,13 @@
+[Addon]
+Name=VKey
+Category=InputMethod
+Version=@PROJECT_VERSION@
+Library=vkey
+Type=SharedLibrary
+OnDemand=True
+
+[Addon/Dependencies]
+0=core
+
+[Addon/OptionalDependencies]
+0=clipboard
