@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem / Lỗ hổng bảo mật
+    url: https://github.com/thaithienvanid/vkey/security/policy
+    about: Report it privately, not in a public issue. / Hãy báo riêng, không tạo issue công khai.
