@@ -1,0 +1,19 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "publisher": "VKey",
+    "homepage": "https://github.com/thaithienvanid/vkey",
+    "resources": {
+      "../../target/windows-engine/": "engine/"
+    },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "perMachine",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["English", "Vietnamese"],
+        "installerHooks": "windows/installer.nsh"
+      }
+    }
+  }
+}
