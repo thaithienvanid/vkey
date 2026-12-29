@@ -1,0 +1,21 @@
+@ method=simple_telex
+
+# w alone is a letter; it marks only a vowel that is already there
+w -> w
+web -> web
+windows -> windows
+aw -> ă
+ow -> ơ
+uw -> ư
+tuwf -> từ
+nguwowif -> người
+nguoiwf -> người
+dduowcj -> được
+muaw -> mưa
+
+# Everything else works as in Telex
+tieengs -> tiếng
+vieetj -> việt
+quoocs -> quốc
+aww -> aw
+ass -> as

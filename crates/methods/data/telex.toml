@@ -1,0 +1,20 @@
+id = "telex"
+name = "Telex"
+standalone_w_to_u_horn = true
+bracket_shortcuts = false
+
+[tones]
+s = "acute"
+f = "grave"
+r = "hook"
+x = "tilde"
+j = "dot"
+z = "clear"
+
+[marks]
+circumflex_same_key = ["a", "e", "o"]
+circumflex_keys = []
+horn_keys = ["w"]
+breve_keys = ["w"]
+stroke_same_key = true
+stroke_keys = []

@@ -1,0 +1,47 @@
+@ method=telex quick_telex
+ccao -> chao
+ttieengs -> thiếng
+nnuwowif -> người
+ppair -> phải
+qqaanf -> quần
+kkoong -> không
+
+# Abbreviations stay as typed
+TTHC -> TTHC
+pptx -> pptx
+
+@ method=telex auto_capitalise
+xin chaof. tooi laf -> xin chào. Tôi là
+thaatj af? ddungs -> thật à? Đúng
+vkey.dev laf -> vkey.dev là
+# The added capital stays when the word is corrected or restored
+a. ressearch<bs><bs> -> a. Resear
+a. ressearch<bs><bs>ch -> a. Research
+a. hello<esc> -> a. Hello
+a. tieengs<esc> -> a. Tieengs
+a. tieengs<esc><bs> -> a. Tieeng
+
+@ method=telex bracket_shortcuts
+t] -> tư
+m[ -> mơ
+{ -> Ơ
+[[ -> [
+l[[i -> l[i
+]on -> ươn
+t][ng -> tương
+t]ong -> tương
+# Nothing is lost where the bracket has no `ơ` to undo
+t[s[ -> t[s[
+a[[ -> a[[
+]w -> ]w
+
+@ method=telex no_free_tone
+tieesng -> tiếng
+tiengs -> tiengs
+masn -> mán
+mans -> mans
+
+@ method=telex no_restore
+# Marks and tones stay even in words that are not Vietnamese
+prooj -> prộ
+keep -> kêp
