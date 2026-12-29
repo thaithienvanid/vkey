@@ -3,7 +3,9 @@ resolver = "3"
 members = [
     "crates/methods",
     "crates/charset",
+    "crates/config",
     "crates/engine",
+    "crates/adapter",
     "xtask",
 ]
 exclude = [

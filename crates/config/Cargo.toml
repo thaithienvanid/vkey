@@ -1,0 +1,23 @@
+[package]
+name = "vkey-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["fs"]
+fs = ["vkey-methods/std", "dep:toml", "dep:dirs", "dep:windows-registry"]
+
+[dependencies]
+vkey-engine = { path = "../engine", version = "0.1.0", default-features = false }
+vkey-methods = { path = "../methods", version = "0.1.0", default-features = false }
+serde = { workspace = true, features = ["std"] }
+smol_str = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true, optional = true }
+dirs = { workspace = true, optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = { version = "0.101", optional = true }
