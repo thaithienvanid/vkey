@@ -23,7 +23,7 @@ jobs:
 
       # The version is `rust-version` in Cargo.toml.
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@1.92
+        uses: dtolnay/rust-toolchain@1.120
 
       - name: Cache Cargo registry & build artifacts
         uses: Swatinem/rust-cache@v2
